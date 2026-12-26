@@ -1,4 +1,6 @@
+
 Flask
+gunicorn
 qrcode[pil]
 reportlab
 mysql-connector-python
