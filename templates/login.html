@@ -1,0 +1,328 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+.fb-login-page {
+    min-height: 85vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 35px 16px;
+    background: #f4f7f2;
+}
+
+.fb-login-wrapper {
+    width: 100%;
+    max-width: 1000px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(20, 55, 35, 0.10);
+}
+
+.fb-login-info {
+    background: #123d2b;
+    color: white;
+    padding: 55px 42px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.fb-brand {
+    color: #b9e66b;
+    font-size: 25px;
+    font-weight: 800;
+    margin-bottom: 45px;
+}
+
+.fb-login-info h1 {
+    font-size: 35px;
+    line-height: 1.25;
+    margin-bottom: 18px;
+}
+
+.fb-login-info p {
+    color: #d6e5dc;
+    line-height: 1.8;
+    font-size: 15px;
+}
+
+.fb-login-tag {
+    display: inline-block;
+    width: fit-content;
+    margin-top: 25px;
+    padding: 10px 16px;
+    background: rgba(255,255,255,0.10);
+    color: #d5edac;
+    border-radius: 25px;
+    font-size: 13px;
+}
+
+.fb-login-form {
+    padding: 48px 42px;
+}
+
+.fb-login-form h2 {
+    color: #183c2b;
+    font-size: 29px;
+    margin-bottom: 8px;
+}
+
+.fb-subtitle {
+    color: #78847c;
+    margin-bottom: 28px;
+    font-size: 14px;
+}
+
+.fb-field-label {
+    display: block;
+    font-weight: 600;
+    font-size: 14px;
+    color: #30483a;
+    margin: 18px 0 8px;
+}
+
+.fb-login-form input[type="email"],
+.fb-login-form input[type="password"],
+.fb-login-form input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px 14px;
+    border: 1px solid #dce5dd;
+    border-radius: 9px;
+    outline: none;
+    font-size: 14px;
+    background: #fbfcfa;
+}
+
+.fb-login-form input:focus {
+    border-color: #6caa45;
+    box-shadow: 0 0 0 3px rgba(108,170,69,0.12);
+}
+
+.fb-role-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.fb-role-option {
+    display: block;
+    cursor: pointer;
+}
+
+.fb-role-option input {
+    display: none;
+}
+
+.fb-role-card {
+    padding: 13px 8px;
+    border: 1px solid #dce5dd;
+    border-radius: 10px;
+    text-align: center;
+    color: #405447;
+    background: #fbfcfa;
+    font-size: 14px;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.fb-role-option input:checked + .fb-role-card {
+    border: 2px solid #609d3e;
+    background: #eff7e9;
+    color: #285b32;
+}
+
+.fb-role-card:hover {
+    border-color: #8ebc68;
+}
+
+.fb-password-wrap {
+    position: relative;
+}
+
+.fb-password-wrap input {
+    padding-right: 65px !important;
+}
+
+.fb-show-password {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: #55833f;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.fb-login-button {
+    width: 100%;
+    margin-top: 26px;
+    padding: 14px;
+    border: none;
+    border-radius: 9px;
+    background: #2f713e;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.fb-login-button:hover {
+    background: #245c32;
+}
+
+.fb-register-link {
+    text-align: center;
+    margin-top: 22px;
+    color: #718077;
+    font-size: 14px;
+}
+
+.fb-register-link a {
+    color: #347a3d;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+@media(max-width: 750px) {
+    .fb-login-wrapper {
+        grid-template-columns: 1fr;
+    }
+
+    .fb-login-info {
+        padding: 30px;
+    }
+
+    .fb-brand {
+        margin-bottom: 20px;
+    }
+
+    .fb-login-info h1 {
+        font-size: 27px;
+    }
+
+    .fb-login-form {
+        padding: 32px 25px;
+    }
+}
+</style>
+
+<div class="fb-login-page">
+    <div class="fb-login-wrapper">
+
+        <div class="fb-login-info">
+            <div class="fb-brand">FoodBridge.</div>
+
+            <h1>Good food.<br>Better communities.</h1>
+
+            <p>
+                Connect food donors, NGOs and volunteers
+                to make surplus food reach people who need it.
+                Every contribution makes a difference.
+            </p>
+
+            <div class="fb-login-tag">
+                Together towards a hunger-free community
+            </div>
+        </div>
+
+        <div class="fb-login-form">
+
+            <h2>Welcome Back</h2>
+            <p class="fb-subtitle">
+                Sign in to continue to your account.
+            </p>
+
+            <form method="POST">
+
+                <label class="fb-field-label">Select Account Type</label>
+
+                <div class="fb-role-grid">
+
+                    <label class="fb-role-option">
+                        <input type="radio" name="role"
+                               value="donor" required>
+                        <div class="fb-role-card">Donor</div>
+                    </label>
+
+                    <label class="fb-role-option">
+                        <input type="radio" name="role"
+                               value="ngo" required>
+                        <div class="fb-role-card">NGO</div>
+                    </label>
+
+                    <label class="fb-role-option">
+                        <input type="radio" name="role"
+                               value="volunteer" required>
+                        <div class="fb-role-card">Volunteer</div>
+                    </label>
+
+                    <label class="fb-role-option">
+                        <input type="radio" name="role"
+                               value="admin" required>
+                        <div class="fb-role-card">Admin</div>
+                    </label>
+
+                </div>
+
+                <label class="fb-field-label">Email Address</label>
+                <input type="email" name="email"
+                       placeholder="Enter your email"
+                       required>
+
+                <label class="fb-field-label">Password</label>
+
+                <div class="fb-password-wrap">
+                    <input type="password" name="password"
+                           id="fbPassword"
+                           placeholder="Enter your password"
+                           required>
+
+                    <button type="button"
+                            class="fb-show-password"
+                            onclick="toggleFBPassword()">
+                        Show
+                    </button>
+                </div>
+
+                <button type="submit" class="fb-login-button">
+                    Login to FoodBridge
+                </button>
+
+            </form>
+
+            <div class="fb-register-link">
+                New user?
+                <a href="{{ url_for('register') }}">Create Account</a>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<script>
+function toggleFBPassword() {
+    const password = document.getElementById("fbPassword");
+    const button = document.querySelector(".fb-show-password");
+
+    if (password.type === "password") {
+        password.type = "text";
+        button.textContent = "Hide";
+    } else {
+        password.type = "password";
+        button.textContent = "Show";
+    }
+}
+</script>
+
+{% endblock %}

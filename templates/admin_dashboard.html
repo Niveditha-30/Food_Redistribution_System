@@ -1,0 +1,491 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+.admin-container {
+    max-width: 1400px;
+    margin: 25px auto;
+    padding: 20px;
+    color: #20352b;
+}
+
+.admin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.admin-header h1 {
+    margin: 0;
+    font-size: 30px;
+}
+
+.admin-header p {
+    color: #718078;
+    margin: 7px 0 0;
+}
+
+.admin-label {
+    background: #e7f4eb;
+    color: #247344;
+    padding: 9px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.admin-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+    margin-bottom: 30px;
+}
+
+.admin-stat {
+    background: white;
+    border: 1px solid #e7ece8;
+    border-radius: 13px;
+    padding: 20px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.035);
+}
+
+.admin-stat p {
+    color: #718078;
+    font-size: 13px;
+    margin: 0 0 12px;
+}
+
+.admin-stat h2 {
+    font-size: 29px;
+    margin: 0;
+    color: #1d4932;
+}
+
+.admin-section {
+    background: white;
+    border: 1px solid #e7ece8;
+    border-radius: 13px;
+    padding: 22px;
+    margin-bottom: 25px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.035);
+}
+
+.admin-section h2 {
+    font-size: 19px;
+    margin: 0 0 18px;
+    color: #234b35;
+}
+
+.admin-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 750px;
+}
+
+.admin-table th {
+    background: #f3f7f4;
+    color: #53675b;
+    text-align: left;
+    padding: 13px;
+    font-size: 12px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.admin-table td {
+    padding: 13px;
+    border-bottom: 1px solid #edf0ed;
+    font-size: 13px;
+    color: #405148;
+    vertical-align: middle;
+}
+
+.admin-table tr:last-child td {
+    border-bottom: none;
+}
+
+.admin-table tr:hover td {
+    background: #fafcfb;
+}
+
+.role-tag, .status-tag {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #edf3ef;
+    color: #365b43;
+    white-space: nowrap;
+}
+
+.role-admin {
+    background: #eee9fa;
+    color: #6745a0;
+}
+
+.role-ngo {
+    background: #e9efff;
+    color: #385ba5;
+}
+
+.role-volunteer {
+    background: #fff3df;
+    color: #94651d;
+}
+
+.role-donor {
+    background: #e5f5eb;
+    color: #287448;
+}
+
+.status-delivered {
+    background: #e2f5e9;
+    color: #247444;
+}
+
+.status-available {
+    background: #e9f1ff;
+    color: #315e9c;
+}
+
+.status-requested {
+    background: #fff3df;
+    color: #94651d;
+}
+
+.status-assigned, .status-picked-up {
+    background: #f0eaff;
+    color: #6946a3;
+}
+
+.admin-empty {
+    padding: 25px;
+    text-align: center;
+    color: #89958e;
+}
+
+@media (max-width: 600px) {
+    .admin-container {
+        padding: 12px;
+    }
+
+    .admin-section {
+        padding: 14px;
+    }
+
+    .admin-header h1 {
+        font-size: 24px;
+    }
+}
+</style>
+
+<div class="admin-container">
+
+    <div class="admin-header">
+        <div>
+            <h1>Admin Dashboard</h1>
+            <p>Monitor users, food donations and delivery activities.</p>
+        </div>
+        <div class="admin-label">FoodBridge Administration</div>
+    </div>
+
+    <!-- USER OVERVIEW -->
+
+    <div class="admin-stats">
+
+        <div class="admin-stat">
+            <p>Total Users</p>
+            <h2>{{ user_stats.total_users or 0 }}</h2>
+        </div>
+
+        <div class="admin-stat">
+            <p>Registered Donors</p>
+            <h2>{{ user_stats.total_donors or 0 }}</h2>
+        </div>
+
+        <div class="admin-stat">
+            <p>Registered NGOs</p>
+            <h2>{{ user_stats.total_ngos or 0 }}</h2>
+        </div>
+
+        <div class="admin-stat">
+            <p>Volunteers</p>
+            <h2>{{ user_stats.total_volunteers or 0 }}</h2>
+        </div>
+
+    </div>
+
+    <!-- DONATION OVERVIEW -->
+
+    <div class="admin-section">
+        <h2>Donation Overview</h2>
+
+        <div class="admin-stats">
+
+            <div class="admin-stat">
+                <p>Total Donations</p>
+                <h2>{{ donation_stats.total_donations or 0 }}</h2>
+            </div>
+
+            <div class="admin-stat">
+                <p>Available Donations</p>
+                <h2>{{ donation_stats.available_donations or 0 }}</h2>
+            </div>
+
+            <div class="admin-stat">
+                <p>Requested Donations</p>
+                <h2>{{ donation_stats.requested_donations or 0 }}</h2>
+            </div>
+
+            <div class="admin-stat">
+                <p>Assigned Donations</p>
+                <h2>{{ donation_stats.assigned_donations or 0 }}</h2>
+            </div>
+
+            <div class="admin-stat">
+                <p>Delivered Donations</p>
+                <h2>{{ donation_stats.delivered_donations or 0 }}</h2>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- DELIVERY OVERVIEW -->
+
+    <div class="admin-section">
+        <h2>Delivery Overview</h2>
+
+        <div class="admin-stats">
+
+            <div class="admin-stat">
+                <p>Total Deliveries</p>
+                <h2>{{ delivery_stats.total_deliveries or 0 }}</h2>
+            </div>
+
+            <div class="admin-stat">
+                <p>Assigned Deliveries</p>
+                <h2>{{ delivery_stats.assigned_deliveries or 0 }}</h2>
+            </div>
+
+            <div class="admin-stat">
+                <p>Picked Up</p>
+                <h2>{{ delivery_stats.picked_up_deliveries or 0 }}</h2>
+            </div>
+
+            <div class="admin-stat">
+                <p>Completed Deliveries</p>
+                <h2>{{ delivery_stats.completed_deliveries or 0 }}</h2>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- USER MANAGEMENT -->
+
+    <div class="admin-section">
+        <h2>Registered Users</h2>
+
+        <div class="admin-table-wrapper">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Address</th>
+                        <th>Role</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for user in recent_users %}
+                    <tr>
+                        <td>{{ user.id }}</td>
+                        <td>{{ user.name }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>{{ user.phone or '-' }}</td>
+                        <td>{{ user.address or '-' }}</td>
+                        <td>
+                            <span class="role-tag role-{{ user.role }}">
+                                {{ user.role|title }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="admin-empty">
+                            No users registered yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- DONATION MANAGEMENT -->
+
+    <div class="admin-section">
+        <h2>Recent Food Donations</h2>
+
+        <div class="admin-table-wrapper">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Food Item</th>
+                        <th>Food Type</th>
+                        <th>Quantity</th>
+                        <th>Donor</th>
+                        <th>Location</th>
+                        <th>Expiry</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for donation in recent_donations %}
+                    <tr>
+                        <td>{{ donation.id }}</td>
+                        <td>{{ donation.food_name }}</td>
+                        <td>{{ donation.food_type or '-' }}</td>
+                        <td>{{ donation.quantity }}</td>
+                        <td>{{ donation.donor_name or '-' }}</td>
+                        <td>{{ donation.location }}</td>
+                        <td>{{ donation.expiry_time }}</td>
+                        <td>
+                            <span class="status-tag status-{{ donation.status|lower|replace(' ', '-') }}">
+                                {{ donation.status }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="admin-empty">
+                            No donations available.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- DELIVERY MONITORING -->
+
+    <div class="admin-section">
+        <h2>Delivery Monitoring</h2>
+
+        <div class="admin-table-wrapper">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Delivery ID</th>
+                        <th>Food Item</th>
+                        <th>Quantity</th>
+                        <th>Donor</th>
+                        <th>Volunteer</th>
+                        <th>Location</th>
+                        <th>Pickup</th>
+                        <th>Delivery</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for delivery in recent_deliveries %}
+                    <tr>
+                        <td>{{ delivery.delivery_id }}</td>
+                        <td>{{ delivery.food_name }}</td>
+                        <td>{{ delivery.quantity }}</td>
+                        <td>{{ delivery.donor_name or '-' }}</td>
+                        <td>{{ delivery.volunteer_name or 'Not assigned' }}</td>
+                        <td>{{ delivery.location }}</td>
+                        <td>
+                            {{ 'Completed' if delivery.pickup_verified else 'Pending' }}
+                        </td>
+                        <td>
+                            {{ 'Completed' if delivery.delivery_verified else 'Pending' }}
+                        </td>
+                        <td>
+                            <span class="status-tag status-{{ delivery.status|lower|replace(' ', '-') }}">
+                                {{ delivery.status }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="admin-empty">
+                            No delivery records available.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- NGO FOOD QUALITY FEEDBACK -->
+
+    <div class="admin-section">
+        <h2>NGO Food Quality Feedback</h2>
+
+        <div class="admin-table-wrapper">
+            <table class="admin-table" style="min-width: 1050px;">
+                <thead>
+                    <tr>
+                        <th>Delivery ID</th>
+                        <th>Food Item</th>
+                        <th>Quantity</th>
+                        <th>NGO</th>
+                        <th>Fresh</th>
+                        <th>Packed</th>
+                        <th>Clean</th>
+                        <th>Stored</th>
+                        <th>Safe</th>
+                        <th>Comments</th>
+                        <th>Submitted On</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for feedback in quality_feedback %}
+                    <tr>
+                        <td>{{ feedback.delivery_id }}</td>
+                        <td>{{ feedback.food_name }}</td>
+                        <td>{{ feedback.quantity }}</td>
+                        <td>{{ feedback.ngo_name }}</td>
+                        <td>{{ 'Yes' if feedback.quality_fresh else 'No' }}</td>
+                        <td>{{ 'Yes' if feedback.quality_packed else 'No' }}</td>
+                        <td>{{ 'Yes' if feedback.quality_clean else 'No' }}</td>
+                        <td>{{ 'Yes' if feedback.quality_stored else 'No' }}</td>
+                        <td>{{ 'Yes' if feedback.quality_safe else 'No' }}</td>
+                        <td>{{ feedback.comments or '-' }}</td>
+                        <td>{{ feedback.created_at }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="11" class="admin-empty">
+                            No NGO food quality feedback submitted yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

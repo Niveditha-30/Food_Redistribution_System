@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}FoodConnect | Share Food, Spread Happiness{% endblock %}
+
+{% block content %}
+
+<section class="hero-section">
+
+    <div class="hero-content">
+
+        <span class="eyebrow">FOOD REDISTRIBUTION PLATFORM</span>
+
+        <h1>
+            Good Food Should<br>
+            <span>Never Go to Waste.</span>
+        </h1>
+
+        <p>
+            Connect surplus food with people who need it.
+            We bring food donors, NGOs and volunteers together
+            to create a world with less food waste.
+        </p>
+
+        <div class="hero-buttons">
+            <a href="/register" class="btn-primary">
+                Start Donating →
+            </a>
+
+            <a href="/login" class="btn-outline">
+                Explore Platform
+            </a>
+        </div>
+
+        <div class="hero-trust">
+            <span>✓ Easy donations</span>
+            <span>✓ Verified delivery</span>
+            <span>✓ NGO connections</span>
+        </div>
+
+    </div>
+
+    <div class="hero-visual">
+        <div class="hero-image-card">
+            <img
+                src="https://images.unsplash.com/photo-1547592180-85f173990554?w=900"
+                alt="Fresh prepared food">
+            <div class="image-caption">
+                <span class="caption-dot"></span>
+                Food can make a difference
+            </div>
+        </div>
+
+        <div class="floating-card">
+            <span class="floating-icon">♡</span>
+            <div>
+                <strong>Share More</strong>
+                <small>Waste Less</small>
+            </div>
+        </div>
+    </div>
+
+</section>
+
+<section class="impact-section">
+
+    <div class="section-heading">
+        <span class="eyebrow">OUR PURPOSE</span>
+        <h2>Small Actions. Big Impact.</h2>
+        <p>
+            Every food donation can help someone and reduce
+            unnecessary food waste.
+        </p>
+    </div>
+
+    <div class="impact-grid">
+
+        <div class="impact-card">
+            <div class="impact-icon">🍲</div>
+            <h3>Food Donation</h3>
+            <p>
+                Donors can share surplus food details
+                and make it available for collection.
+            </p>
+        </div>
+
+        <div class="impact-card">
+            <div class="impact-icon">🤝</div>
+            <h3>Smart Donation Matching</h3>
+            <p>
+                Prioritize available donations using food type,
+                quantity, location and collection deadline.
+            </p>
+        </div>
+
+        <div class="impact-card">
+            <div class="impact-icon">⏰</div>
+            <h3>Urgency-Based Alerts</h3>
+            <p>
+                Highlight critical and approaching food deadlines
+                so NGOs can prioritize collection.
+            </p>
+        </div>
+
+        <div class="impact-card">
+            <div class="impact-icon">🥬</div>
+            <h3>Meals & Ingredients</h3>
+            <p>
+                Share freshly prepared meals or raw staples with
+                storage and shelf-life details for community kitchens.
+            </p>
+        </div>
+
+        <div class="impact-card">
+            <div class="impact-icon">🏅</div>
+            <h3>Donor & Volunteer Rewards</h3>
+            <p>Earn reward points for completed contributions and deliveries.</p>
+        </div>
+
+        <div class="impact-card">
+            <div class="impact-icon">📊</div>
+            <h3>Impact Reports</h3>
+            <p>Export donation handoff and impact summaries as CSV reports.</p>
+        </div>
+
+        <div class="impact-card">
+            <div class="impact-icon">🚚</div>
+            <h3>Live Delivery Progress</h3>
+            <p>Follow delivery stages from assignment and pickup to verified completion.</p>
+        </div>
+
+        <div class="impact-card">
+            <div class="impact-icon">⭐</div>
+            <h3>Food Quality & Volunteer Ratings</h3>
+            <p>NGOs can record delivered-food quality and rate completed volunteer deliveries.</p>
+        </div>
+    </div>
+
+</section>
+
+<section class="how-section">
+
+    <div class="section-heading">
+        <span class="eyebrow">SIMPLE PROCESS</span>
+        <h2>How FoodConnect Works</h2>
+    </div>
+
+    <div class="steps-grid">
+
+        <div class="step-card">
+            <span class="step-number">01</span>
+            <h3>Donate Food</h3>
+            <p>Donors post available surplus food.</p>
+        </div>
+
+        <div class="step-card">
+            <span class="step-number">02</span>
+            <h3>Find an NGO</h3>
+            <p>Suitable NGOs discover and request donations.</p>
+        </div>
+
+        <div class="step-card">
+            <span class="step-number">03</span>
+            <h3>Volunteer Pickup</h3>
+            <p>Volunteers coordinate food collection.</p>
+        </div>
+
+        <div class="step-card">
+            <span class="step-number">04</span>
+            <h3>Deliver Food</h3>
+            <p>NGOs confirm successful delivery using a secure OTP.</p>
+        </div>
+
+    </div>
+
+</section>
+
+<section class="cta-section">
+    <h2>Be Part of the Change.</h2>
+    <p>Join our platform and help turn surplus food into support.</p>
+    <a href="/register" class="btn-white">Join FoodConnect →</a>
+</section>
+
+{% endblock %}

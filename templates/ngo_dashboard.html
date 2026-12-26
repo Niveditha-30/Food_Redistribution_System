@@ -1,0 +1,640 @@
+
+{% extends "dashboard_base.html" %}
+
+{% block title %}NGO Dashboard | FoodConnect{% endblock %}
+{% block page_heading %}{% if page_view == 'available' %}Available Food{% else %}NGO Dashboard{% endif %}{% endblock %}
+
+{% block dashboard_content %}
+
+{% if page_view == 'dashboard' %}
+<div class="page-intro">
+    <div>
+        <h1>Welcome, {{ session.get('name') }}!</h1>
+        <p>Manage food requirements, discover donations and support your community.</p>
+    </div>
+    <span class="status status-available">
+        <i class="fa-solid fa-circle"></i> Account Active
+    </span>
+</div>
+
+<!-- Statistics -->
+
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span class="stat-label">Available Donations</span>
+            <span class="stat-icon icon-green">
+                <i class="fa-solid fa-bowl-food"></i>
+            </span>
+        </div>
+        <h3>{{ total_available }}</h3>
+        <p>Food ready for collection</p>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span class="stat-label">My Requests</span>
+            <span class="stat-icon icon-blue">
+                <i class="fa-solid fa-file-circle-check"></i>
+            </span>
+        </div>
+        <h3>{{ total_requests }}</h3>
+        <p>All submitted requests</p>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span class="stat-label">Pending Requests</span>
+            <span class="stat-icon icon-orange">
+                <i class="fa-solid fa-clock"></i>
+            </span>
+        </div>
+        <h3>{{ pending_requests }}</h3>
+        <p>Awaiting processing</p>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span class="stat-label">Completed Deliveries</span>
+            <span class="stat-icon icon-purple">
+                <i class="fa-solid fa-circle-check"></i>
+            </span>
+        </div>
+        <h3>{{ delivered_count }}</h3>
+        <p>Successfully delivered</p>
+    </div>
+
+</div>
+
+<!-- Urgent Alerts -->
+
+<div class="urgent-banner">
+    <div class="urgent-symbol">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+    </div>
+    <div class="urgent-content">
+        <h3>Urgent Food Alerts</h3>
+        <p>
+            {{ critical_count }} critical donation(s) need collection within 3 hours.
+            {{ urgent_count }} donation(s) have a deadline within 24 hours.
+            Prioritize the highest urgency level first.
+        </p>
+    </div>
+    <a href="#available-food" class="urgent-link">View Food</a>
+</div>
+
+{% endif %}
+
+{% if page_view == 'available' %}
+<div class="page-intro">
+    <div>
+        <h1>Available Food</h1>
+        <p>Discover donations matched to your organization's requirements.</p>
+    </div>
+</div>
+
+<!-- Available food -->
+
+<div class="content-panel" id="available-food">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Smart Donation Matching</h3>
+            <p>Donations are prioritized using food type, location and deadline.</p>
+        </div>
+        <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="foodSearch"
+                   placeholder="Search food or location...">
+        </div>
+    </div>
+
+    <div class="food-grid" id="foodGrid">
+
+        {% for d in donations %}
+
+        <div class="food-card"
+             data-search="{{ d.food_name|lower }} {{ d.location|lower }} {{ (d.food_type or '')|lower }}">
+
+            <div class="food-card-top">
+                <span class="status status-available">Available</span>
+                <span class="urgency-badge {{ d.urgency_class }}">
+                    {{ d.urgency_level }}
+                </span>
+
+                {% if d.match_score >= 50 %}
+                    <span class="match-badge">
+                        <i class="fa-solid fa-star"></i>
+                        Recommended
+                    </span>
+                {% endif %}
+            </div>
+
+            <div class="food-card-icon">
+                <i class="fa-solid fa-utensils"></i>
+            </div>
+
+            <h3>{{ d.food_name }}</h3>
+
+            <p>
+                <i class="fa-solid fa-tag"></i>
+                {{ d.food_type or 'Food type not specified' }}
+                · {{ 'Raw Ingredients' if d.donation_type == 'ingredients' else 'Cooked Food' }}
+            </p>
+            {% if d.storage_condition %}
+            <p><i class="fa-solid fa-box-archive"></i> Storage: {{ d.storage_condition }}</p>
+            {% endif %}
+            {% if d.shelf_life %}
+            <p><i class="fa-regular fa-hourglass-half"></i> Shelf life: {{ d.shelf_life }}</p>
+            {% endif %}
+
+            <p>
+                <i class="fa-solid fa-box"></i>
+                Quantity: {{ d.quantity }}
+            </p>
+
+            <p>
+                <i class="fa-solid fa-location-dot"></i>
+                {{ d.location }}
+            </p>
+
+            <p>
+                <i class="fa-solid fa-user"></i>
+                Donor: {{ d.donor_name }}
+            </p>
+
+            <p class="deadline"
+               data-deadline="{{ d.expiry_time }}">
+                <i class="fa-regular fa-clock"></i>
+                Deadline: {{ d.expiry_time.strftime('%d %b %Y, %I:%M %p') }}
+                <span class="urgency-time">({{ d.time_remaining }})</span>
+            </p>
+
+            {% if d.match_reasons %}
+                <div class="match-reasons">
+                    <strong>Matching details:</strong>
+                    {{ d.match_reasons|join(', ') }}
+                </div>
+            {% else %}
+                <div class="match-reasons">
+                    Check location and food suitability before requesting.
+                </div>
+            {% endif %}
+
+            <form method="POST"
+                  action="{{ url_for('request_donation', donation_id=d.id) }}">
+                <button type="submit" class="action-button"
+                        onclick="return confirm('Submit a request for this donation?')">
+                    Request Food
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+
+        </div>
+
+        {% else %}
+
+        <div class="empty-state">
+            <i class="fa-solid fa-bowl-food"></i>
+            <h3>No available donations</h3>
+            <p>New food donations will appear here.</p>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <p id="noSearchResults" class="empty-state" hidden>
+        No matching food donations found.
+    </p>
+
+</div>
+
+{% endif %}
+
+{% if page_view == 'dashboard' %}
+<!-- NGO Requirement Board -->
+
+<div class="content-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>NGO Food Requirement Board</h3>
+            <p>Publish the food your organization needs.</p>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('add_requirement') }}"
+          class="requirement-form">
+
+        <div class="form-field">
+            <label>Required Food Type</label>
+            <input type="text" name="food_type"
+                   placeholder="Example: Rice, Meals, Vegetables"
+                   required>
+        </div>
+
+        <div class="form-field">
+            <label>Quantity Needed</label>
+            <input type="text" name="quantity_needed"
+                   placeholder="Example: 50 meals" required>
+        </div>
+
+        <div class="form-field">
+            <label>Location</label>
+            <input type="text" name="location"
+                   placeholder="Enter required delivery area" required>
+        </div>
+
+        <div class="form-field">
+            <label>Additional Details</label>
+            <textarea name="description" rows="2"
+                      placeholder="Explain your food requirement"></textarea>
+        </div>
+
+        <button class="action-button" type="submit">
+            <i class="fa-solid fa-plus"></i>
+            Publish Requirement
+        </button>
+
+    </form>
+
+    <div class="table-wrap">
+        <table class="dashboard-table">
+            <thead>
+                <tr>
+                    <th>Food Type</th>
+                    <th>Quantity</th>
+                    <th>Location</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+
+                {% for r in requirements %}
+                <tr>
+                    <td>{{ r.food_type }}</td>
+                    <td>{{ r.quantity_needed }}</td>
+                    <td>{{ r.location }}</td>
+                    <td>
+                        <span class="status status-available">
+                            {{ r.status }}
+                        </span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4">
+                        <div class="empty-state">
+                            No food requirements published yet.
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- Request Management -->
+
+<div class="content-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>My Donation Requests</h3>
+            <p>Monitor the requests submitted by your NGO.</p>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="dashboard-table">
+
+            <thead>
+                <tr>
+                    <th>Food</th>
+                    <th>Quantity</th>
+                    <th>Location</th>
+                    <th>Preferred Pickup</th>
+                    <th>Request Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for r in requests %}
+
+                <tr>
+                    <td><strong>{{ r.food_name }}</strong></td>
+                    <td>{{ r.quantity }}</td>
+                    <td>{{ r.location }}</td>
+                    <td>{{ r.preferred_pickup_at or 'Not specified' }}</td>
+
+                    <td>
+                        <span class="status status-{{ r.request_status|lower }}">
+                            {{ r.request_status }}
+                        </span>
+                    </td>
+
+                    <td>
+                        {% if r.request_status == 'Pending' %}
+
+                        <div class="table-actions">
+
+                            <form method="POST"
+                                  action="{{ url_for('manage_request', request_id=r.request_id, action='approve') }}">
+                                <button class="small-approve" type="submit">
+                                    Approve
+                                </button>
+                            </form>
+
+                            <form method="POST"
+                                  action="{{ url_for('manage_request', request_id=r.request_id, action='reject') }}">
+                                <button class="small-reject" type="submit">
+                                    Reject
+                                </button>
+                            </form>
+
+                        </div>
+
+                        {% else %}
+                            <span class="stat-label">Processed</span>
+                        {% endif %}
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            No donation requests submitted yet.
+                        </div>
+                    </td>
+
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+
+<!-- Delivery Tracking -->
+
+<div class="content-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Volunteer Delivery Tracking</h3>
+            <p>Track assigned volunteers and share the delivery OTP when food arrives.</p>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="dashboard-table">
+
+            <thead>
+                <tr>
+                    <th>Food</th>
+                    <th>Quantity</th>
+                    <th>Volunteer</th>
+                    <th>Delivery Status</th>
+                    <th>Pickup Schedule</th>
+                    <th>Delivery OTP</th>
+                    <th>Food Quality Feedback</th>
+                    <th>Volunteer Rating</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for d in deliveries %}
+
+                <tr>
+                    <td><strong>{{ d.food_name }}</strong></td>
+
+                    <td>{{ d.quantity }}</td>
+
+                    <td>{{ d.volunteer_name }}</td>
+
+                    <td style="min-width:190px;">
+                        <span class="status status-{{ d.status|lower|replace(' ', '-') }}">{{ d.status }}</span>
+                        <div style="font-size:11px; line-height:1.8; margin-top:6px;">
+                            <div style="color:#277447;">● Assigned</div>
+                            <div style="color:{{ '#277447' if d.pickup_verified else '#9aa39d' }};">{{ '●' if d.pickup_verified else '○' }} Picked Up</div>
+                            <div style="color:{{ '#277447' if d.delivery_verified else '#9aa39d' }};">{{ '●' if d.delivery_verified else '○' }} Delivered</div>
+                        </div>
+                    </td>
+
+                    <td style="min-width:220px;">
+                        {% if d.pickup_verified %}
+                            <strong>{{ d.scheduled_pickup_at or d.preferred_pickup_at or 'Pickup completed' }}</strong>
+                            <p class="stat-label">Pickup completed</p>
+                        {% elif d.scheduled_pickup_at %}
+                            <strong>{{ d.scheduled_pickup_at }}</strong>
+                            <p class="stat-label">Schedule confirmed</p>
+                            <form method="POST" action="{{ url_for('schedule_pickup', delivery_id=d.delivery_id) }}" style="margin-top:8px;">
+                                <label style="font-size:12px;">Reschedule pickup</label>
+                                <input type="datetime-local" name="scheduled_pickup_at" required style="width:100%;padding:7px;border:1px solid #dce5de;border-radius:7px;">
+                                <button type="submit" class="small-approve" style="margin-top:6px;">Update Schedule</button>
+                            </form>
+                        {% else %}
+                            <p class="stat-label">Donor preference: {{ d.preferred_pickup_at or 'Not specified' }}</p>
+                            <form method="POST" action="{{ url_for('schedule_pickup', delivery_id=d.delivery_id) }}">
+                                <label style="font-size:12px;">Confirm pickup date &amp; time</label>
+                                <input type="datetime-local" name="scheduled_pickup_at" required style="width:100%;padding:7px;border:1px solid #dce5de;border-radius:7px;">
+                                <button type="submit" class="small-approve" style="margin-top:6px;">Confirm Pickup</button>
+                            </form>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if d.delivery_verified %}
+                            <span class="status status-available">
+                                <i class="fa-solid fa-circle-check"></i>
+                                Verified
+                            </span>
+                        {% elif d.delivery_otp %}
+                            <strong style="font-size: 20px; letter-spacing: 4px;">
+                                {{ d.delivery_otp }}
+                            </strong>
+                            <p class="stat-label">Share this OTP with the volunteer at delivery.</p>
+                        {% else %}
+                            <span class="stat-label">OTP not generated</span>
+                        {% endif %}
+                    </td>
+
+                    <td style="min-width: 280px;">
+                        {% if d.delivery_verified and d.status == 'Delivered' %}
+                            {% if d.feedback_id %}
+                                <span class="status status-available">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                    Feedback Submitted
+                                </span>
+                            {% else %}
+                                <form method="POST"
+                                      action="{{ url_for('submit_food_quality_feedback', delivery_id=d.delivery_id) }}"
+                                      style="min-width: 260px;">
+                                    <strong style="display:block; margin-bottom:8px; color:#234b35;">
+                                        Submit Food Quality Feedback
+                                    </strong>
+
+                                    <label style="display:block; font-size:12px; margin:7px 0;">
+                                        <input type="checkbox" name="quality_fresh" value="1">
+                                        Food was fresh and suitable for consumption.
+                                    </label>
+                                    <label style="display:block; font-size:12px; margin:7px 0;">
+                                        <input type="checkbox" name="quality_packed" value="1">
+                                        Food was properly covered and packed.
+                                    </label>
+                                    <label style="display:block; font-size:12px; margin:7px 0;">
+                                        <input type="checkbox" name="quality_clean" value="1">
+                                        Food was free from visible contamination.
+                                    </label>
+                                    <label style="display:block; font-size:12px; margin:7px 0;">
+                                        <input type="checkbox" name="quality_stored" value="1">
+                                        Food was stored hygienically.
+                                    </label>
+                                    <label style="display:block; font-size:12px; margin:7px 0;">
+                                        <input type="checkbox" name="quality_safe" value="1">
+                                        Food was within its safe consumption period.
+                                    </label>
+
+                                    <textarea name="comments" rows="2"
+                                              placeholder="Optional comments"
+                                              style="width:100%; box-sizing:border-box; margin:7px 0; padding:8px; border:1px solid #dce5de; border-radius:7px;"></textarea>
+
+                                    <button type="submit" class="small-approve"
+                                            style="margin-top:5px;">
+                                        Submit Feedback
+                                    </button>
+                                </form>
+                            {% endif %}
+                        {% else %}
+                            <span class="stat-label">Available after delivery completion</span>
+                        {% endif %}
+                    </td>
+
+                    <td style="min-width: 230px;">
+                        {% if d.delivery_verified and d.status == 'Delivered' and d.volunteer_id %}
+                            {% if d.rating_id %}
+                                <strong style="color:#d28b00;">{{ '★' * d.volunteer_rating }}{{ '☆' * (5 - d.volunteer_rating) }}</strong>
+                                <p class="stat-label">{{ d.volunteer_rating }}/5 rating submitted</p>
+                                {% if d.volunteer_rating_comments %}<small>{{ d.volunteer_rating_comments }}</small>{% endif %}
+                            {% else %}
+                                <form method="POST" action="{{ url_for('submit_volunteer_rating', delivery_id=d.delivery_id) }}">
+                                    <strong style="display:block; margin-bottom:7px;">Rate {{ d.volunteer_name }}</strong>
+                                    <select name="rating" required style="width:100%; padding:7px; border:1px solid #dce5de; border-radius:7px;">
+                                        <option value="">Select rating</option>
+                                        <option value="5">5 - Excellent</option>
+                                        <option value="4">4 - Very Good</option>
+                                        <option value="3">3 - Good</option>
+                                        <option value="2">2 - Fair</option>
+                                        <option value="1">1 - Poor</option>
+                                    </select>
+                                    <textarea name="rating_comments" rows="2" placeholder="Optional delivery feedback" style="width:100%; margin:7px 0; padding:8px; border:1px solid #dce5de; border-radius:7px;"></textarea>
+                                    <button type="submit" class="small-approve">Submit Rating</button>
+                                </form>
+                            {% endif %}
+                        {% else %}
+                            <span class="stat-label">Available after delivery</span>
+                        {% endif %}
+                    </td>
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="8">
+                        <div class="empty-state">
+                            No volunteer deliveries assigned yet.
+                        </div>
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+
+<!-- Analytics -->
+
+<div class="content-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Donation Request Analytics</h3>
+            <p>Your NGO's request activity over the last six months.</p>
+        </div>
+    </div>
+
+    <div class="chart-container">
+        <canvas id="ngoChart"></canvas>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const monthlyData = {{ monthly_data|tojson }};
+
+    const labels = monthlyData.map(item => item.month);
+    const values = monthlyData.map(item => item.total);
+
+    const canvas = document.getElementById("ngoChart");
+
+    new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels: labels,
+            datasets: [{
+                label: "Donation Requests",
+                data: values,
+                backgroundColor: "#278253",
+                borderRadius: 7,
+                maxBarThickness: 48
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+
+});
+</script>
+
+{% endif %}
+
+{% endblock %}

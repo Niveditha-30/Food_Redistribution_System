@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}FoodConnect Dashboard{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/dashboard.css') }}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+
+<body>
+
+<div class="dashboard-layout">
+
+    <aside class="sidebar" id="sidebar">
+
+        <a href="/" class="sidebar-brand">
+            <span class="brand-symbol">F</span>
+            <span>FoodConnect</span>
+        </a>
+
+        <div class="sidebar-user">
+            <div class="user-avatar">
+                {{ session.get('name', 'U')[0]|upper }}
+            </div>
+
+            <div>
+                <strong>{{ session.get('name') }}</strong>
+                <small>{{ session.get('role')|title }}</small>
+            </div>
+        </div>
+
+        <div class="menu-label">MAIN MENU</div>
+
+        <nav class="sidebar-menu">
+
+            <a href="{% if session.get('role') == 'ngo' %}{{ url_for('ngo_dashboard', view='dashboard') }}{% else %}/dashboard{% endif %}"
+               class="menu-item {% if request.path == '/dashboard' or request.path in ['/donor_dashboard','/ngo_dashboard','/volunteer_dashboard'] and (session.get('role') != 'ngo' or request.args.get('view', 'dashboard') == 'dashboard') %}active{% endif %}">
+                <i class="fa-solid fa-border-all"></i>
+                <span>Dashboard</span>
+            </a>
+
+            {% if session.get('role') == 'donor' %}
+
+                <a href="/add_donation" class="menu-item">
+                    <i class="fa-solid fa-circle-plus"></i>
+                    <span>Add Donation</span>
+                </a>
+                <a href="/profile" class="menu-item">
+    <i class="fa-solid fa-user"></i>
+    <span>My Profile</span>
+</a>
+
+                <a href="/donor_dashboard" class="menu-item">
+                    <i class="fa-solid fa-box"></i>
+                    <span>My Donations</span>
+                </a>
+
+            {% elif session.get('role') == 'ngo' %}
+
+                <a href="{{ url_for('ngo_dashboard', view='available') }}"
+                   class="menu-item {% if request.path == '/ngo_dashboard' and request.args.get('view') == 'available' %}active{% endif %}">
+                    <i class="fa-solid fa-bowl-food"></i>
+                    <span>Available Food</span>
+                </a>
+
+            {% elif session.get('role') == 'volunteer' %}
+
+                <a href="/volunteer_dashboard" class="menu-item">
+                    <i class="fa-solid fa-truck-fast"></i>
+                    <span>My Deliveries</span>
+                </a>
+
+            {% endif %}
+
+            <a href="/" class="menu-item">
+                <i class="fa-solid fa-house"></i>
+                <span>Visit Website</span>
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <a href="/logout" class="menu-item logout-link">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                <span>Logout</span>
+            </a>
+        </div>
+
+    </aside>
+
+    <main class="dashboard-main">
+
+        <header class="dashboard-topbar">
+
+            <button class="menu-toggle" id="menuToggle"
+                    aria-label="Toggle navigation">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <div class="topbar-heading">
+                <h2>{% block page_heading %}Dashboard{% endblock %}</h2>
+                <p>Welcome back, {{ session.get('name') }}!</p>
+            </div>
+
+            <div class="topbar-profile">
+                <div class="notification-icon">
+                    <i class="fa-regular fa-bell"></i>
+                </div>
+
+                <div class="profile-avatar">
+                    {{ session.get('name', 'U')[0]|upper }}
+                </div>
+            </div>
+
+        </header>
+
+        <section class="dashboard-content">
+
+            {% with messages = get_flashed_messages() %}
+                {% for message in messages %}
+                    <div class="dashboard-alert">
+                        <i class="fa-solid fa-circle-check"></i>
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            {% block dashboard_content %}{% endblock %}
+
+        </section>
+
+    </main>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+</body>
+</html>

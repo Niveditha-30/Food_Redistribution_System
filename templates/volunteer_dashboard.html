@@ -1,0 +1,1082 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+.vol-page {
+    background:#f5f7f6;
+    min-height:100vh;
+    padding:28px;
+    color:#24332c;
+    font-family:Arial,sans-serif;
+}
+
+.vol-header {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:25px;
+    flex-wrap:wrap;
+    gap:12px;
+}
+
+.vol-card {
+    background:white;
+    padding:22px;
+    border-radius:15px;
+    border:1px solid #e5ece6;
+    margin-bottom:20px;
+    box-shadow:0 4px 15px rgba(30,60,40,.04);
+}
+
+.vol-stats {
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:15px;
+}
+
+.vol-stat {
+    background:white;
+    border:1px solid #e5ece6;
+    border-radius:13px;
+    padding:20px;
+}
+
+.vol-stat h2 {
+    font-size:30px;
+    color:#18834a;
+    margin:5px 0;
+}
+
+.vol-muted {
+    color:#819087;
+    font-size:13px;
+}
+
+.vol-btn {
+    border:0;
+    border-radius:8px;
+    padding:11px 17px;
+    cursor:pointer;
+    font-weight:650;
+}
+
+.vol-green {
+    background:#18834a;
+    color:white;
+}
+
+.vol-red {
+    background:#b93838;
+    color:white;
+}
+
+.vol-otp {
+    padding:11px;
+    border:1px solid #d9e2db;
+    border-radius:8px;
+    width:180px;
+    letter-spacing:5px;
+    text-align:center;
+    font-size:18px;
+}
+
+.vol-status {
+    display:inline-block;
+    padding:7px 12px;
+    border-radius:20px;
+    background:#fff1d5;
+    color:#986400;
+    font-size:12px;
+    font-weight:bold;
+}
+
+.vol-done {
+    background:#e4f5e9;
+    color:#168044;
+}
+
+.vol-progress {
+    background:#e8f0ff;
+    color:#2863bd;
+}
+
+.vol-info {
+    background:#f7f9f7;
+    padding:13px;
+    border-radius:9px;
+    margin-bottom:10px;
+    height:100%;
+}
+
+.vol-info small {
+    display:block;
+    color:#819087;
+    margin-bottom:5px;
+}
+
+.vol-info strong {
+    overflow-wrap:anywhere;
+}
+
+.vol-otp-card {
+    background:#f8faf8;
+    border:1px solid #e5ece6;
+    border-radius:12px;
+    padding:18px;
+}
+
+.vol-section-title {
+    font-weight:700;
+    margin-bottom:15px;
+    color:#18834a;
+}
+
+.vol-delivery {
+    border:1px solid #e5ece6;
+    border-radius:13px;
+    padding:20px;
+    margin-top:18px;
+}
+
+.vol-divider {
+    border:0;
+    border-top:1px solid #e5ece6;
+    margin:20px 0;
+}
+
+.completed-item {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:15px;
+    flex-wrap:wrap;
+    padding:15px;
+    border:1px solid #e5ece6;
+    border-radius:10px;
+    margin-top:12px;
+    background:#fbfdfb;
+}
+
+.completed-info {
+    display:flex;
+    gap:25px;
+    flex-wrap:wrap;
+}
+
+.completed-info div small {
+    display:block;
+    color:#819087;
+    font-size:12px;
+    margin-bottom:4px;
+}
+
+.completed-info div strong {
+    font-size:14px;
+}
+
+.vol-alert {
+    background:#fff8e9;
+    border:1px solid #f2d69b;
+    border-left:5px solid #e5a323;
+    border-radius:10px;
+    padding:16px;
+    margin-top:12px;
+}
+
+.vol-alert h5 {
+    color:#946000;
+}
+
+.vol-reward {
+    background:#f1faf3;
+    border:1px solid #d8ecdd;
+    border-radius:12px;
+    padding:20px;
+}
+
+.vol-points {
+    font-size:34px;
+    font-weight:bold;
+    color:#18834a;
+}
+
+.vol-table {
+    width:100%;
+    border-collapse:collapse;
+}
+
+.vol-table th,
+.vol-table td {
+    padding:13px;
+    text-align:left;
+    border-bottom:1px solid #e5ece6;
+}
+
+.vol-table th {
+    background:#f7faf7;
+    color:#607267;
+    font-size:13px;
+}
+
+.vol-rank {
+    font-weight:bold;
+    color:#18834a;
+}
+
+.impact-item {
+    background:#f7f9f7;
+    padding:15px;
+    border-radius:10px;
+    margin-top:10px;
+}
+
+#map {
+    height:340px;
+    width:100%;
+    border-radius:12px;
+}
+
+@media(max-width:900px) {
+    .vol-stats {
+        grid-template-columns:repeat(2,1fr);
+    }
+}
+
+@media(max-width:600px) {
+    .vol-page {
+        padding:14px;
+    }
+
+    .vol-stats {
+        grid-template-columns:1fr;
+    }
+
+    .vol-otp {
+        width:100%;
+    }
+
+    .vol-table {
+        font-size:12px;
+    }
+
+    .vol-table th,
+    .vol-table td {
+        padding:8px;
+    }
+}
+
+.vol-urgency.urgency-critical {
+    background:#fee2e2;
+    color:#b91c1c;
+    border:1px solid #fecaca;
+}
+.vol-urgency.urgency-urgent {
+    background:#ffedd5;
+    color:#c2410c;
+    border:1px solid #fed7aa;
+}
+.vol-urgency.urgency-approaching {
+    background:#fef3c7;
+    color:#92400e;
+    border:1px solid #fde68a;
+}
+.vol-urgency.urgency-normal {
+    background:#e0f2fe;
+    color:#075985;
+    border:1px solid #bae6fd;
+}
+
+</style>
+
+<div class="vol-page">
+
+    <!-- HEADER -->
+
+    <div class="vol-header">
+        <div>
+            <h2>Volunteer Dashboard</h2>
+            <p class="vol-muted">
+                Welcome, {{ session.get('name', 'Volunteer') }}.
+                Manage your food deliveries and contributions.
+            </p>
+        </div>
+
+        <span class="vol-status vol-done">
+            Volunteer Account
+        </span>
+    </div>
+
+
+    <!-- VOLUNTEER AVAILABILITY -->
+
+    <div class="vol-card">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+            <div>
+                <h4>Volunteer Availability</h4>
+
+                <p class="vol-muted mb-2">
+                    Control whether you can receive new delivery assignments.
+                </p>
+
+                {% if volunteer_info.is_available %}
+                    <span class="vol-status vol-done">
+                        ● Available for Deliveries
+                    </span>
+                {% else %}
+                    <span class="vol-status">
+                        ● Currently Unavailable
+                    </span>
+                {% endif %}
+            </div>
+
+            <form method="POST"
+                  action="{{ url_for('toggle_availability') }}">
+
+                {% if volunteer_info.is_available %}
+                    <button class="vol-btn vol-red" type="submit">
+                        Go Unavailable
+                    </button>
+                {% else %}
+                    <button class="vol-btn vol-green" type="submit">
+                        Go Available
+                    </button>
+                {% endif %}
+
+            </form>
+
+        </div>
+
+        <p class="vol-muted mt-3 mb-0">
+            Your existing assigned deliveries remain visible even when you
+            switch to Unavailable.
+        </p>
+
+    </div>
+
+
+    <!-- STATISTICS -->
+
+    <div class="vol-stats mb-4">
+
+        <div class="vol-stat">
+            <p class="vol-muted">Total Deliveries</p>
+            <h2>{{ assigned_count }}</h2>
+        </div>
+
+        <div class="vol-stat">
+            <p class="vol-muted">Active Deliveries</p>
+            <h2>{{ active_count }}</h2>
+        </div>
+
+        <div class="vol-stat">
+            <p class="vol-muted">Completed Deliveries</p>
+            <h2>{{ delivered_count }}</h2>
+        </div>
+
+        <div class="vol-stat">
+            <p class="vol-muted">Reward Points</p>
+            <h2>{{ volunteer_info.reward_points }}</h2>
+        </div>
+
+    </div>
+
+
+    <!-- URGENT DELIVERY ALERTS -->
+
+    <div class="vol-card">
+
+        <h4>Urgent Delivery Alerts</h4>
+
+        <p class="vol-muted">
+            Priority is based on remaining time: Critical (3 hours), Urgent (12 hours),
+            and Approaching (24 hours).
+        </p>
+
+        {% if urgent_deliveries %}
+
+            {% for urgent in urgent_deliveries %}
+
+                <div class="vol-alert">
+
+                    <div class="d-flex justify-content-between flex-wrap gap-2">
+
+                        <div>
+                            <h5>⚠ {{ urgent.urgency_level }}: {{ urgent.food_name }}</h5>
+
+                            <p class="vol-muted mb-1">
+                                Delivery ID: #{{ urgent.delivery_id }}
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>Quantity:</strong>
+                                {{ urgent.quantity }}
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>Pickup Location:</strong>
+                                {{ urgent.location }}
+                            </p>
+
+                            <p class="mb-1">
+                                <strong>Deadline:</strong>
+                                {{ urgent.expiry_time.strftime('%d %b %Y, %I:%M %p') if urgent.expiry_time else 'Not available' }}
+                            </p>
+                            <p class="mb-0">
+                                <strong>Time left:</strong>
+                                {{ urgent.time_remaining }}
+                            </p>
+                        </div>
+
+                        <span class="vol-status vol-urgency {{ urgent.urgency_class }}">
+                            {{ urgent.urgency_level }}
+                        </span>
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p class="vol-muted text-center p-3 mb-0">
+                No urgent deliveries at the moment.
+            </p>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- GPS LOCATION -->
+
+    <div class="vol-card">
+
+        <h4>Live Location Tracking</h4>
+
+        <p class="vol-muted">
+            View your current GPS location.
+        </p>
+
+        <button
+            class="vol-btn vol-green mb-3"
+            type="button"
+            onclick="getVolunteerLocation()">
+
+            Get My Current Location
+
+        </button>
+
+        <p id="gpsStatus" class="vol-muted">
+            Waiting for location permission.
+        </p>
+
+        <div id="map"></div>
+
+    </div>
+
+
+    <!-- ACTIVE DELIVERIES -->
+
+    <div class="vol-card">
+
+        <h4>My Active Deliveries</h4>
+
+        <p class="vol-muted">
+            Manage your currently assigned food deliveries.
+        </p>
+
+        {% if active_deliveries %}
+
+            {% for delivery in active_deliveries %}
+
+            <div class="vol-delivery">
+
+                <div class="d-flex justify-content-between flex-wrap">
+
+                    <div>
+                        <h4>{{ delivery.food_name }}</h4>
+
+                        <p class="vol-muted">
+                            Delivery ID: #{{ delivery.delivery_id }}
+                        </p>
+                    </div>
+
+                    <span class="vol-status vol-progress">
+                        {{ delivery.delivery_status }}
+                    </span>
+
+                </div>
+
+                <hr class="vol-divider">
+
+                <h5 class="vol-section-title">Live Delivery Progress</h5>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 18px;">
+                    <div style="flex:1; min-width:105px; padding:10px; border-radius:9px; background:#e8f5ec; color:#24613b; text-align:center;">
+                        <strong>1. Assigned</strong><br><small>Volunteer assigned</small>
+                    </div>
+                    <div style="flex:1; min-width:105px; padding:10px; border-radius:9px; background:{{ '#e8f5ec' if delivery.pickup_verified else '#f1f3f2' }}; color:{{ '#24613b' if delivery.pickup_verified else '#68736b' }}; text-align:center;">
+                        <strong>2. Picked Up</strong><br><small>{{ 'Completed' if delivery.pickup_verified else 'Pending' }}</small>
+                    </div>
+                    <div style="flex:1; min-width:105px; padding:10px; border-radius:9px; background:{{ '#e8f5ec' if delivery.delivery_verified else '#f1f3f2' }}; color:{{ '#24613b' if delivery.delivery_verified else '#68736b' }}; text-align:center;">
+                        <strong>3. Delivered</strong><br><small>{{ 'OTP verified' if delivery.delivery_verified else 'Pending' }}</small>
+                    </div>
+                </div>
+
+                <hr class="vol-divider">
+
+                <h5 class="vol-section-title">Smart Pickup Schedule</h5>
+                <div class="vol-info" style="margin:10px 0 16px;">
+                    <small>Confirmed Pickup Date &amp; Time</small>
+                    <strong>{{ delivery.scheduled_pickup_at or 'Waiting for NGO confirmation' }}</strong>
+                    {% if delivery.pickup_schedule_status == 'Confirmed' and not delivery.pickup_verified %}
+                        <span class="vol-status vol-progress" style="display:inline-block;margin-top:6px;">Schedule Confirmed</span>
+                    {% elif not delivery.scheduled_pickup_at %}
+                        <small>Donor preference: {{ delivery.preferred_pickup_at or 'Not specified' }}</small>
+                    {% endif %}
+                </div>
+
+                <hr class="vol-divider">
+
+                <h5 class="vol-section-title">
+                    Food Information
+                </h5>
+
+                <div class="row">
+
+                    <div class="col-md-6 mb-3">
+                        <div class="vol-info">
+                            <small>Food Name</small>
+                            <strong>{{ delivery.food_name }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <div class="vol-info">
+                            <small>Food Type</small>
+                            <strong>{{ delivery.food_type or 'Not specified' }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <div class="vol-info">
+                            <small>Quantity</small>
+                            <strong>{{ delivery.quantity }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <div class="vol-info">
+                            <small>Collection Deadline</small>
+                            <strong>{{ delivery.expiry_time }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="col-md-12 mb-3">
+                        <div class="vol-info">
+                            <small>Description</small>
+                            <strong>
+                                {{ delivery.description or 'No description provided' }}
+                            </strong>
+                        </div>
+                    </div>
+
+                </div>
+
+                <hr class="vol-divider">
+
+                <h5 class="vol-section-title">
+                    Pickup Details – Donor
+                </h5>
+
+                <div class="row">
+
+                    <div class="col-md-6 mb-3">
+                        <div class="vol-info">
+                            <small>Donor Name</small>
+                            <strong>{{ delivery.donor_name }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <div class="vol-info">
+                            <small>Donor Phone</small>
+                            <strong>{{ delivery.donor_phone or 'Not provided' }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <div class="vol-info">
+                            <small>Donor Email</small>
+                            <strong>{{ delivery.donor_email or 'Not provided' }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <div class="vol-info">
+                            <small>Donor Address</small>
+                            <strong>{{ delivery.donor_address or 'Not provided' }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="col-md-12 mb-3">
+                        <div class="vol-info">
+                            <small>Food Pickup Location</small>
+                            <strong>{{ delivery.location }}</strong>
+                        </div>
+                    </div>
+
+                </div>
+
+                <hr class="vol-divider">
+
+                <h5 class="vol-section-title">
+                    Delivery Details – NGO
+                </h5>
+
+                <div class="row">
+
+                    <div class="col-md-6 mb-3">
+                        <div class="vol-info">
+                            <small>NGO Name</small>
+                            <strong>{{ delivery.ngo_name }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <div class="vol-info">
+                            <small>NGO Phone</small>
+                            <strong>{{ delivery.ngo_phone or 'Not provided' }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <div class="vol-info">
+                            <small>NGO Email</small>
+                            <strong>{{ delivery.ngo_email or 'Not provided' }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <div class="vol-info">
+                            <small>NGO Address</small>
+                            <strong>{{ delivery.ngo_address or 'Not provided' }}</strong>
+                        </div>
+                    </div>
+
+                </div>
+
+                <hr class="vol-divider">
+
+                <!-- PICKUP AND OTP -->
+
+                <div class="vol-otp-card">
+
+                    <h5>Delivery Verification</h5>
+
+                    {% if delivery.pickup_verified %}
+
+                        <span class="vol-status vol-progress">
+                            Food Pickup Confirmed
+                        </span>
+
+                        <p class="vol-muted mt-2">
+                            Ask the NGO representative for the delivery OTP
+                            after handing over the food.
+                        </p>
+
+                        <form
+                            method="POST"
+                            action="{{ url_for('verify_otp', delivery_id=delivery.delivery_id) }}"
+                            onsubmit="return validateDeliveryOTP(this)">
+
+                            <label for="otp-{{ delivery.delivery_id }}">
+                                NGO Delivery OTP
+                            </label>
+
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+
+                                <input
+                                    id="otp-{{ delivery.delivery_id }}"
+                                    type="text"
+                                    name="otp"
+                                    class="vol-otp"
+                                    placeholder="0000"
+                                    maxlength="4"
+                                    minlength="4"
+                                    pattern="[0-9]{4}"
+                                    inputmode="numeric"
+                                    autocomplete="off"
+                                    required>
+
+                                <button class="vol-btn vol-green" type="submit">
+                                    Verify & Complete Delivery
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    {% else %}
+
+                        <p class="vol-muted">
+                            Collect food from the donor and confirm pickup.
+                            No OTP is required at this stage.
+                        </p>
+
+                        <form
+                            method="POST"
+                            action="{{ url_for('mark_picked_up', delivery_id=delivery.delivery_id) }}">
+
+                            <button class="vol-btn vol-green" type="submit">
+                                Confirm Food Pickup
+                            </button>
+
+                        </form>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="text-center p-4">
+                <h5>No Active Deliveries</h5>
+
+                <p class="vol-muted">
+                    You have no pending deliveries at the moment.
+                    New assignments will appear here.
+                </p>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- REWARD POINTS -->
+
+    <div class="vol-card">
+
+        <h4>Volunteer Rewards</h4>
+
+        <p class="vol-muted">
+            Earn points by successfully completing food deliveries.
+        </p>
+
+        <div class="vol-reward">
+
+            <p class="vol-muted mb-1">
+                Your Total Reward Points
+            </p>
+
+            <div class="vol-points">
+                {{ volunteer_info.reward_points }} Points
+            </div>
+
+            <hr>
+
+            <div class="row">
+
+                <div class="col-md-6 mb-2">
+                    <strong>20 Points</strong>
+                    <p class="vol-muted mb-0">
+                        For every successfully completed delivery.
+                    </p>
+                </div>
+
+                <div class="col-md-6 mb-2">
+                    <strong>+15 Bonus Points</strong>
+                    <p class="vol-muted mb-0">
+                        For completing an urgent delivery before its deadline,
+                        while it is within the 24-hour urgency window.
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- LEADERBOARD -->
+
+    <div class="vol-card">
+
+        <h4>Volunteer Leaderboard</h4>
+
+        <p class="vol-muted">
+            Top 10 volunteers ranked by their reward points.
+        </p>
+
+        {% if leaderboard %}
+
+        <div class="table-responsive">
+
+            <table class="vol-table">
+
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Volunteer</th>
+                        <th>Reward Points</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for person in leaderboard %}
+
+                    <tr>
+
+                        <td class="vol-rank">
+                            #{{ loop.index }}
+                        </td>
+
+                        <td>
+                            {% if person.id == session.get('user_id') %}
+                                <strong>{{ person.name }} (You)</strong>
+                            {% else %}
+                                {{ person.name }}
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <strong>{{ person.reward_points }}</strong>
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="mt-3">
+            <strong>Your Current Rank: #{{ volunteer_rank }}</strong>
+        </div>
+
+        {% else %}
+
+            <p class="vol-muted">
+                Leaderboard information is not available yet.
+            </p>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- MONTHLY IMPACT HISTORY -->
+
+    <div class="vol-card">
+
+        <h4>My Contribution & Impact History</h4>
+
+        <p class="vol-muted">
+            Track your completed food deliveries over the last six months.
+        </p>
+
+        <div class="vol-stat mb-3">
+            <p class="vol-muted">Total Successful Deliveries</p>
+            <h2>{{ delivered_count }}</h2>
+            <p class="vol-muted mb-0">
+                Every completed delivery helps connect food with people in need.
+            </p>
+        </div>
+
+        <h5 class="vol-section-title">
+            Monthly Contribution
+        </h5>
+
+        {% if monthly_impact %}
+
+            {% for month in monthly_impact %}
+
+                <div class="impact-item d-flex justify-content-between flex-wrap">
+
+                    <strong>{{ month.month }}</strong>
+
+                    <span>
+                        {{ month.total_deliveries }} completed deliveries
+                    </span>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p class="vol-muted text-center p-3">
+                Your monthly contribution history will appear after
+                completing deliveries.
+            </p>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- COMPLETED DELIVERY HISTORY -->
+
+    <div class="vol-card">
+
+        <h4>Completed Deliveries</h4>
+
+        <p class="vol-muted">
+            A short summary of your previously completed deliveries.
+        </p>
+
+        {% if completed_deliveries %}
+
+            {% for delivery in completed_deliveries %}
+
+            <div class="completed-item">
+
+                <div>
+                    <strong>{{ delivery.food_name }}</strong>
+
+                    <p class="vol-muted mb-0">
+                        Delivery ID: #{{ delivery.delivery_id }}
+                    </p>
+                </div>
+
+                <div class="completed-info">
+
+                    <div>
+                        <small>Quantity</small>
+                        <strong>{{ delivery.quantity }}</strong>
+                    </div>
+
+                    <div>
+                        <small>NGO</small>
+                        <strong>{{ delivery.ngo_name }}</strong>
+                    </div>
+
+                    <div>
+                        <small>Completed On</small>
+                        <strong>
+                            {{ delivery.delivered_at or 'Date unavailable' }}
+                        </strong>
+                    </div>
+
+                </div>
+
+                <span class="vol-status vol-done">
+                    ✓ Delivered
+                </span>
+
+            </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p class="vol-muted text-center p-3">
+                No completed deliveries yet.
+            </p>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+
+<!-- LEAFLET MAP -->
+
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+
+let map;
+let marker;
+
+function initializeMap() {
+
+    map = L.map("map").setView([17.3850, 78.4867], 12);
+
+    L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            attribution: "&copy; OpenStreetMap contributors"
+        }
+    ).addTo(map);
+
+}
+
+function getVolunteerLocation() {
+
+    const status = document.getElementById("gpsStatus");
+
+    if (!navigator.geolocation) {
+        status.innerText = "GPS is not supported by this browser.";
+        return;
+    }
+
+    status.innerText = "Getting your location...";
+
+    navigator.geolocation.getCurrentPosition(
+
+        function(position) {
+
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+
+            if (marker) {
+                map.removeLayer(marker);
+            }
+
+            marker = L.marker([lat, lng])
+                .addTo(map)
+                .bindPopup("Your Current Location")
+                .openPopup();
+
+            map.setView([lat, lng], 15);
+
+            status.innerText = "Your location detected successfully.";
+
+        },
+
+        function() {
+            status.innerText =
+                "Location unavailable. Please allow GPS permission.";
+        }
+
+    );
+
+}
+
+function validateDeliveryOTP(form) {
+
+    const otp = form.elements.otp.value.trim();
+
+    if (!/^[0-9]{4}$/.test(otp)) {
+        alert("Please enter a valid 4-digit delivery OTP.");
+        return false;
+    }
+
+    return true;
+}
+
+initializeMap();
+
+</script>
+
+{% endblock %}

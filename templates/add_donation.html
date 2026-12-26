@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+.donation-form {
+    max-width: 650px;
+    margin: 30px auto;
+    padding: 28px;
+    background: white;
+    border: 1px solid #e7ece8;
+    border-radius: 15px;
+}
+.donation-form h2 {
+    color: #214a34;
+    margin-bottom: 8px;
+}
+.donation-form p {
+    color: #718078;
+    margin-bottom: 22px;
+}
+.donation-form input:not([type="file"]),
+.donation-form select,
+.donation-form textarea {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0 17px;
+    border: 1px solid #dce5de;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+.donation-form label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #405148;
+}
+.photo-preview {
+    width: 100%;
+    max-height: 250px;
+    object-fit: cover;
+    border-radius: 10px;
+    margin-top: 12px;
+    display: none;
+}
+.photo-note {
+    font-size: 12px;
+    color: #78877e;
+    margin-top: -10px;
+}
+.donation-submit {
+    width: 100%;
+    padding: 13px;
+    background: #23633e;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.donation-submit:hover {
+    background: #194d30;
+}
+</style>
+
+<div class="donation-form">
+
+    <h2>Add Food Donation</h2>
+    <p>Share surplus food with people who need it.</p>
+
+    <form method="POST" enctype="multipart/form-data" id="donationForm">
+
+        <label>Food Name *</label>
+        <input type="text" name="food_name"
+               placeholder="e.g. Vegetable Rice" required>
+
+        <label>Donation Type *</label>
+        <select name="donation_type" id="donationType" required>
+            <option value="cooked">Cooked Food / Meals</option>
+            <option value="ingredients">Raw Ingredients / Staples</option>
+        </select>
+        <p class="photo-note">Choose cooked meals or uncooked ingredients such as rice, dal, flour and vegetables.</p>
+
+        <label>Donation Category *</label>
+        <select name="food_type" id="foodType" required>
+            <option value="Cooked Food">Cooked Food</option>
+            <option value="Raw Ingredients">Raw Ingredients</option>
+            <option value="Packaged Food">Packaged Food</option>
+            <option value="Other Food Items">Other Food Items</option>
+        </select>
+        <p class="photo-note" id="categoryHelp">
+            Select Raw Ingredients for items such as rice, wheat, dal, vegetables, fruits, oil or spices.
+        </p>
+
+        <label>Quantity *</label>
+        <input type="text" name="quantity" id="foodQuantity"
+               placeholder="e.g. 20 meals, 10 kg, or 5 litres" required>
+
+        <label>Pickup Location *</label>
+        <input type="text" name="location"
+               placeholder="Pickup Location" required>
+
+        <label>Food Description</label>
+        <textarea name="description" rows="3" id="foodDescription"
+                  placeholder="For raw ingredients, mention item details, quality, packing and storage condition."></textarea>
+
+        <label>Storage Condition</label>
+        <input type="text" name="storage_condition"
+               placeholder="e.g. Refrigerated, cool and dry place, sealed container">
+
+        <label>Shelf Life</label>
+        <input type="text" name="shelf_life"
+               placeholder="e.g. 2 days, 3 months, use before 28 Dec">
+
+        <label>Food Photo</label>
+        <input type="file" name="food_image"
+               accept=".jpg,.jpeg,.png,.webp"
+               onchange="previewFoodImage(event)">
+
+        <p class="photo-note">
+            Optional. JPG, JPEG, PNG or WEBP. Maximum size: 5 MB.
+        </p>
+
+        <img id="foodPreview" class="photo-preview"
+             alt="Food photo preview">
+
+        <label>Preferred Pickup Date &amp; Time</label>
+        <input type="datetime-local" name="preferred_pickup_at">
+        <p class="photo-note">Choose when the food will be ready for collection. The NGO will confirm or reschedule this time.</p>
+
+        <label>Collection / Expiry Deadline *</label>
+        <input type="datetime-local" name="expiry_time" required>
+
+        <button type="submit" class="donation-submit">
+            Submit Donation
+        </button>
+
+    </form>
+</div>
+
+<script>
+const foodTypeSelect = document.getElementById("foodType");
+const foodNameInput = document.querySelector('input[name="food_name"]');
+const foodQuantityInput = document.getElementById("foodQuantity");
+const foodDescription = document.getElementById("foodDescription");
+const categoryHelp = document.getElementById("categoryHelp");
+
+const donationTypeSelect = document.getElementById("donationType");
+donationTypeSelect.addEventListener("change", function () {
+    if (this.value === "ingredients") {
+        foodNameInput.placeholder = "e.g. Rice, Wheat, Toor Dal, Tomatoes";
+        foodQuantityInput.placeholder = "e.g. 25 kg, 10 litres, 5 packets";
+        foodDescription.placeholder = "Mention quality, packing, and whether the ingredients are cleaned.";
+    } else {
+        foodNameInput.placeholder = "e.g. Vegetable Rice or Dal Meals";
+        foodQuantityInput.placeholder = "e.g. 20 meals or 10 kg";
+        foodDescription.placeholder = "Describe the cooked food, preparation time and storage condition.";
+    }
+});
+
+foodTypeSelect.addEventListener("change", function () {
+    if (this.value === "Raw Ingredients") {
+        foodNameInput.placeholder = "e.g. Rice, Wheat, Toor Dal, Tomatoes";
+        foodQuantityInput.placeholder = "e.g. 25 kg, 10 litres, 5 packets";
+        foodDescription.placeholder = "Mention freshness, quality, packing and storage condition.";
+        categoryHelp.textContent = "Donate uncooked items such as grains, pulses, vegetables, fruits, oil and spices.";
+    } else if (this.value === "Cooked Food") {
+        foodNameInput.placeholder = "e.g. Vegetable Rice or Dal Meals";
+        foodQuantityInput.placeholder = "e.g. 20 meals or 10 kg";
+        foodDescription.placeholder = "Describe the food, preparation time and storage condition.";
+        categoryHelp.textContent = "Select for freshly prepared meals and other cooked food.";
+    } else if (this.value === "Packaged Food") {
+        foodNameInput.placeholder = "e.g. Biscuits, Milk Packets, Bread";
+        foodQuantityInput.placeholder = "e.g. 30 packets or 10 boxes";
+        foodDescription.placeholder = "Mention brand if relevant, expiry details and package condition.";
+        categoryHelp.textContent = "Select for sealed or packed food items.";
+    } else {
+        foodNameInput.placeholder = "Enter the food item name";
+        foodQuantityInput.placeholder = "e.g. 10 kg or 20 packets";
+        foodDescription.placeholder = "Describe the donated food item and its condition.";
+        categoryHelp.textContent = "Select this for food items that do not fit the other categories.";
+    }
+});
+
+function previewFoodImage(event) {
+    const file = event.target.files[0];
+    const preview = document.getElementById("foodPreview");
+
+    if (file) {
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = "block";
+    } else {
+        preview.removeAttribute("src");
+        preview.style.display = "none";
+    }
+}
+</script>
+
+{% endblock %}

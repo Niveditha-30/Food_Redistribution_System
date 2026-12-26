@@ -1,0 +1,195 @@
+
+{% extends "dashboard_base.html" %}
+
+{% block title %}Donor Dashboard | FoodConnect{% endblock %}
+{% block page_heading %}Donor Dashboard{% endblock %}
+
+{% block dashboard_content %}
+
+<div class="page-intro">
+    <div>
+        <h1>Good day, {{ session.get('name') }}!</h1>
+        <p>Manage your food donations and make a difference.</p>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <a href="{{ url_for('export_impact_report') }}" class="secondary-button">
+            <i class="fa-solid fa-file-csv"></i> Export My Impact (CSV)
+        </a>
+        <a href="/add_donation" class="action-button">
+        <i class="fa-solid fa-plus"></i>
+        Add New Donation
+        </a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-top"><span class="stat-label">Donor Reward Points</span><span class="stat-icon icon-purple"><i class="fa-solid fa-award"></i></span></div>
+        <h3>{{ donor_points }}</h3>
+        <p>{{ donor_badge }} · Earn 10 points for each verified delivery</p>
+    </div>
+</div>
+
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span class="stat-label">Total Donations</span>
+            <span class="stat-icon icon-green">
+                <i class="fa-solid fa-box"></i>
+            </span>
+        </div>
+        <h3>{{ donations|length }}</h3>
+        <p>All your food donations</p>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span class="stat-label">Available Food</span>
+            <span class="stat-icon icon-blue">
+                <i class="fa-solid fa-bowl-food"></i>
+            </span>
+        </div>
+        <h3>{{ donations|selectattr('status','equalto','Available')|list|length }}</h3>
+        <p>Waiting for NGO requests</p>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span class="stat-label">Requested</span>
+            <span class="stat-icon icon-orange">
+                <i class="fa-solid fa-clock"></i>
+            </span>
+        </div>
+        <h3>{{ donations|selectattr('status','equalto','Requested')|list|length }}</h3>
+        <p>Awaiting further processing</p>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span class="stat-label">Delivered</span>
+            <span class="stat-icon icon-purple">
+                <i class="fa-solid fa-circle-check"></i>
+            </span>
+        </div>
+        <h3>{{ donations|selectattr('status','equalto','Delivered')|list|length }}</h3>
+        <p>Successfully completed</p>
+    </div>
+
+</div>
+
+<div class="content-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h2>Your Food Donations</h2>
+            <p>View your food photos and donation details.</p>
+        </div>
+
+        <a href="/add_donation" class="secondary-button">
+            + Add Food
+        </a>
+    </div>
+
+    <div class="table-wrap">
+
+        <table class="dashboard-table">
+
+            <thead>
+                <tr>
+                    <th>Food Photo</th>
+                    <th>Food Name</th>
+                    <th>Quantity</th>
+                    <th>Location</th>
+                    <th>Preferred Pickup</th>
+                    <th>Deadline</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for d in donations %}
+
+                <tr>
+
+                    <td>
+                        {% if d.food_image %}
+
+                            {% if d.food_image.startswith('http://') or d.food_image.startswith('https://') %}
+
+                                <img
+                                    src="{{ d.food_image }}"
+                                    alt="{{ d.food_name }}"
+                                    loading="lazy"
+                                    style="width:85px;height:65px;object-fit:cover;border-radius:8px;"
+                                    onerror="this.onerror=null;this.src='https://placehold.co/170x130?text=Food+Image';">
+
+                            {% else %}
+
+                                <img
+                                    src="{{ url_for('static', filename=d.food_image) }}"
+                                    alt="{{ d.food_name }}"
+                                    loading="lazy"
+                                    style="width:85px;height:65px;object-fit:cover;border-radius:8px;"
+                                    onerror="this.onerror=null;this.src='https://placehold.co/170x130?text=Food+Image';">
+
+                            {% endif %}
+
+                        {% else %}
+
+                            <img
+                                src="https://placehold.co/170x130?text=Food+Image"
+                                alt="Food image unavailable"
+                                style="width:85px;height:65px;object-fit:cover;border-radius:8px;">
+
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <strong>{{ d.food_name }}</strong>
+                    </td>
+
+                    <td>{{ d.quantity }}</td>
+
+                    <td>{{ d.location }}</td>
+
+                    <td>{{ d.preferred_pickup_at or 'Not specified' }}</td>
+
+                    <td>{{ d.expiry_time }}</td>
+
+                    <td>
+                        <span class="status status-{{ d.status|lower|replace(' ', '-') }}">
+                            {{ d.status }}
+                        </span>
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="7">
+                        <div class="empty-state">
+                            <i class="fa-solid fa-box-open"></i>
+                            <h3>No donations yet</h3>
+                            <p>Start by adding your first food donation.</p>
+                            <a href="/add_donation" class="action-button">
+                                Add Food Donation
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}

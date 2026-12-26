@@ -1,0 +1,522 @@
+
+{% extends "dashboard_base.html" %}
+
+{% block title %}My Profile | FoodConnect{% endblock %}
+{% block page_heading %}My Profile{% endblock %}
+
+{% block dashboard_content %}
+
+{% set completed = namespace(count=0) %}
+{% if user.name %}{% set completed.count = completed.count + 1 %}{% endif %}
+{% if user.phone %}{% set completed.count = completed.count + 1 %}{% endif %}
+{% if user.address %}{% set completed.count = completed.count + 1 %}{% endif %}
+{% set progress = (completed.count / 3 * 100)|round|int %}
+
+<style>
+.profile-page {
+    display: grid;
+    gap: 24px;
+}
+
+.profile-welcome h1 {
+    font-size: 28px;
+    margin-bottom: 7px;
+    color: #203b32;
+}
+
+.profile-welcome p {
+    color: #84918b;
+}
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: minmax(240px, 0.8fr) minmax(320px, 1.5fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.profile-card,
+.profile-form-card,
+.account-card {
+    background: #ffffff;
+    border: 1px solid #e6ece8;
+    border-radius: 18px;
+    padding: 27px;
+    box-shadow: 0 4px 15px rgba(30, 70, 50, 0.035);
+}
+
+.profile-card {
+    text-align: center;
+}
+
+.profile-avatar {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    background: #dff1e7;
+    color: #197451;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 42px;
+    font-weight: 700;
+    margin: 5px auto 18px;
+}
+
+.profile-card h2 {
+    font-size: 22px;
+    color: #253b32;
+    margin-bottom: 10px;
+}
+
+.profile-email {
+    color: #829089;
+    font-size: 14px;
+    margin: 13px 0 22px;
+    overflow-wrap: anywhere;
+}
+
+.profile-role {
+    display: inline-block;
+    background: #e5f5ec;
+    color: #237b54;
+    padding: 7px 17px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.profile-divider {
+    border: none;
+    border-top: 1px solid #edf0ee;
+    margin: 22px 0;
+}
+
+.completion-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    margin-bottom: 10px;
+    color: #56675e;
+}
+
+.completion-header strong {
+    color: #197451;
+}
+
+.progress-track {
+    height: 9px;
+    border-radius: 20px;
+    background: #edf2ee;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: #21845d;
+    border-radius: 20px;
+}
+
+.profile-note {
+    color: #87928c;
+    font-size: 12px;
+    margin-top: 12px;
+    line-height: 1.6;
+}
+
+.profile-form-card {
+    padding: 30px;
+}
+
+.profile-form-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 27px;
+}
+
+.profile-form-heading h3 {
+    font-size: 20px;
+    color: #263c32;
+    margin-bottom: 6px;
+}
+
+.profile-form-heading p {
+    font-size: 14px;
+    color: #89958e;
+}
+
+.profile-heading-icon {
+    width: 43px;
+    height: 43px;
+    border-radius: 12px;
+    background: #e8f5ed;
+    color: #197451;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.profile-fields {
+    display: grid;
+    gap: 19px;
+}
+
+.profile-field label {
+    display: block;
+    color: #35483e;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.profile-field input,
+.profile-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #dce5df;
+    border-radius: 9px;
+    padding: 12px 14px;
+    font-size: 14px;
+    color: #34483d;
+    background: #ffffff;
+    outline: none;
+    font-family: inherit;
+}
+
+.profile-field input:focus,
+.profile-field textarea:focus {
+    border-color: #21845d;
+    box-shadow: 0 0 0 3px rgba(33, 132, 93, 0.09);
+}
+
+.profile-field input:disabled,
+.profile-field textarea:disabled {
+    background: #f7f9f7;
+    color: #53645a;
+    cursor: default;
+    opacity: 1;
+}
+
+.profile-field input:disabled {
+    border-color: transparent;
+    padding-left: 0;
+}
+
+.profile-field textarea:disabled {
+    border-color: transparent;
+    padding-left: 0;
+    resize: none;
+}
+
+.profile-field textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+.field-hint {
+    display: block;
+    font-size: 12px;
+    color: #929d96;
+    margin-top: 6px;
+}
+
+.profile-button {
+    border: none;
+    border-radius: 9px;
+    background: #197451;
+    color: white;
+    padding: 13px 23px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 23px;
+}
+
+.profile-button:hover {
+    background: #125d40;
+}
+
+.cancel-button {
+    background: #e9efeb;
+    color: #34483d;
+    margin-left: 8px;
+}
+
+.cancel-button:hover {
+    background: #dce7e0;
+}
+
+.account-card {
+    padding: 23px 27px;
+}
+
+.account-card h3 {
+    font-size: 18px;
+    color: #263c32;
+    margin-bottom: 18px;
+}
+
+.account-info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+}
+
+.account-info-item {
+    background: #f7faf8;
+    border-radius: 10px;
+    padding: 15px;
+}
+
+.account-info-item span {
+    display: block;
+    color: #89958e;
+    font-size: 12px;
+    margin-bottom: 7px;
+}
+
+.account-info-item strong {
+    color: #34483d;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+@media(max-width: 750px) {
+    .profile-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .account-info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .profile-form-card,
+    .profile-card {
+        padding: 22px;
+    }
+}
+</style>
+
+
+<div class="profile-page">
+
+    <!-- Page Heading -->
+    <div class="profile-welcome">
+        <h1>Account Information</h1>
+        <p>Manage your personal details and FoodConnect account.</p>
+    </div>
+
+
+    <div class="profile-grid">
+
+        <!-- Profile Summary -->
+        <div class="profile-card">
+
+            <div class="profile-avatar">
+                {{ user.name[0]|upper if user.name else 'U' }}
+            </div>
+
+            <h2>{{ user.name }}</h2>
+
+            <span class="profile-role">
+                {{ user.role|title }}
+            </span>
+
+            <p class="profile-email">
+                {{ user.email }}
+            </p>
+
+            <hr class="profile-divider">
+
+            <!-- Profile Completion -->
+            <div class="completion-header">
+                <span>Profile Completion</span>
+                <strong>{{ progress }}%</strong>
+            </div>
+
+            <div class="progress-track">
+                <div class="progress-fill"
+                     style="width: {{ progress }}%;">
+                </div>
+            </div>
+
+            <p class="profile-note">
+                Complete your personal information to improve your profile.
+            </p>
+
+            <hr class="profile-divider">
+
+            <p class="profile-note">
+                <i class="fa-solid fa-shield-halved"></i>
+                Registered FoodConnect Member
+            </p>
+
+        </div>
+
+
+        <!-- Personal Details -->
+        <div class="profile-form-card">
+
+            <div class="profile-form-heading">
+                <div>
+                    <h3>Personal Details</h3>
+                    <p>View and update your account information.</p>
+                </div>
+
+                <div class="profile-heading-icon">
+                    <i class="fa-solid fa-user-pen"></i>
+                </div>
+            </div>
+
+
+            <form method="POST" id="profileForm">
+
+                <div class="profile-fields">
+
+                    <div class="profile-field">
+                        <label>Full Name / Organization Name</label>
+
+                        <input type="text"
+                               name="name"
+                               id="name"
+                               value="{{ user.name or '' }}"
+                               required
+                               disabled>
+                    </div>
+
+
+                    <div class="profile-field">
+                        <label>Email Address</label>
+
+                        <input type="email"
+                               value="{{ user.email }}"
+                               disabled>
+
+                        <span class="field-hint">
+                            Email address cannot be changed here.
+                        </span>
+                    </div>
+
+
+                    <div class="profile-field">
+                        <label>Phone Number</label>
+
+                        <input type="tel"
+                               name="phone"
+                               id="phone"
+                               value="{{ user.phone or '' }}"
+                               placeholder="Enter 10-digit phone number"
+                               pattern="[0-9]{10}"
+                               maxlength="10"
+                               disabled>
+
+                        <span class="field-hint">
+                            Enter a valid 10-digit mobile number.
+                        </span>
+                    </div>
+
+
+                    <div class="profile-field">
+                        <label>Address</label>
+
+                        <textarea name="address"
+                                  id="address"
+                                  rows="4"
+                                  disabled>{{ user.address or '' }}</textarea>
+                    </div>
+
+                </div>
+
+
+                <!-- Edit Button -->
+                <button type="button"
+                        class="profile-button"
+                        id="editProfileBtn">
+
+                    <i class="fa-solid fa-pen"></i>
+                    Edit Profile
+
+                </button>
+
+
+                <!-- Save and Cancel Buttons -->
+                <div id="editActions" hidden>
+
+                    <button type="submit"
+                            class="profile-button">
+
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        Save Changes
+
+                    </button>
+
+                    <button type="button"
+                            class="profile-button cancel-button"
+                            id="cancelEditBtn">
+
+                        Cancel
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+   
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const editBtn = document.getElementById("editProfileBtn");
+    const editActions = document.getElementById("editActions");
+    const cancelBtn = document.getElementById("cancelEditBtn");
+
+    const nameField = document.getElementById("name");
+    const phoneField = document.getElementById("phone");
+    const addressField = document.getElementById("address");
+
+    const fields = [nameField, phoneField, addressField];
+
+    const originalValues = {
+        name: nameField.value,
+        phone: phoneField.value,
+        address: addressField.value
+    };
+
+    editBtn.addEventListener("click", function () {
+
+        fields.forEach(function(field) {
+            field.disabled = false;
+        });
+
+        editBtn.hidden = true;
+        editActions.hidden = false;
+
+        nameField.focus();
+    });
+
+
+    cancelBtn.addEventListener("click", function () {
+
+        nameField.value = originalValues.name;
+        phoneField.value = originalValues.phone;
+        addressField.value = originalValues.address;
+
+        fields.forEach(function(field) {
+            field.disabled = true;
+        });
+
+        editActions.hidden = true;
+        editBtn.hidden = false;
+    });
+
+});
+</script>
+
+{% endblock %}
