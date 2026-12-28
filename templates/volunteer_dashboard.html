@@ -57,7 +57,7 @@
             Use my current location
         </button>
 
-        <p id="gps-status" class="vol-muted">Loading delivery locations...</p>
+        <p id="gps-status" class="vol-muted" aria-live="polite">Preparing delivery locations...</p>
         <div id="volunteer-map" style="margin-top:14px;"></div>
 
         <p class="vol-muted" style="margin-top:12px;">
@@ -144,6 +144,11 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+
+    // =========================================
+    // MAP INITIALIZATION
+    // =========================================
+
     const map = L.map("volunteer-map").setView([17.3850, 78.4867], 11);
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -151,10 +156,11 @@ document.addEventListener("DOMContentLoaded", function () {
         attribution: "&copy; OpenStreetMap contributors"
     }).addTo(map);
 
-    const bounds = [];
+    const mapPoints = [];
     let currentMarker = null;
     const status = document.getElementById("gps-status");
 
+    // Blue marker: donor pickup
     const pickupIcon = L.icon({
         iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png",
         shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
@@ -164,6 +170,7 @@ document.addEventListener("DOMContentLoaded", function () {
         shadowSize: [41, 41]
     });
 
+    // Green marker: NGO drop-off
     const ngoIcon = L.icon({
         iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png",
         shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
@@ -173,113 +180,234 @@ document.addEventListener("DOMContentLoaded", function () {
         shadowSize: [41, 41]
     });
 
-    async function locateAddress(address, label, icon) {
+    // Red marker: volunteer GPS
+    const volunteerIcon = L.icon({
+        iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png",
+        shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+
+    // =========================================
+    // FIT ALL MARKERS INSIDE THE MAP
+    // =========================================
+
+    function fitAllMarkers() {
+        if (mapPoints.length === 1) {
+            map.setView(mapPoints[0], 14);
+        } else if (mapPoints.length > 1) {
+            map.fitBounds(L.latLngBounds(mapPoints), {
+                padding: [45, 45],
+                maxZoom: 14
+            });
+        }
+    }
+
+    // Safely display address text inside map popups.
+    function escapePopupText(value) {
+        return String(value || "").replace(/[&<>"']/g, function (character) {
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            }[character];
+        });
+    }
+
+    function addMapMarker(point, label, address, icon) {
+        L.marker(point, { icon: icon })
+            .addTo(map)
+            .bindPopup(
+                "<strong>" + escapePopupText(label) + "</strong><br>" +
+                escapePopupText(address)
+            );
+
+        mapPoints.push(point);
+    }
+
+    // =========================================
+    // ADDRESS TO MAP COORDINATES
+    // =========================================
+
+    async function geocodeAddress(address) {
+        if (!address || !address.trim()) {
+            return null;
+        }
+
+        const cleanAddress = address.trim();
+        const searches = [cleanAddress];
+
+        // Retry with Hyderabad context if the address has no city/country.
+        if (!/india|telangana|hyderabad/i.test(cleanAddress)) {
+            searches.push(cleanAddress + ", Hyderabad, Telangana, India");
+        }
+
+        for (const searchAddress of searches) {
+            try {
+                const url =
+                    "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" +
+                    encodeURIComponent(searchAddress);
+
+                const response = await fetch(url, {
+                    headers: { "Accept": "application/json" }
+                });
+
+                if (!response.ok) {
+                    continue;
+                }
+
+                const results = await response.json();
+
+                if (Array.isArray(results) && results.length > 0) {
+                    const latitude = Number(results[0].lat);
+                    const longitude = Number(results[0].lon);
+
+                    if (
+                        Number.isFinite(latitude) &&
+                        Number.isFinite(longitude)
+                    ) {
+                        return [latitude, longitude];
+                    }
+                }
+
+            } catch (error) {
+                console.warn("Address lookup failed:", searchAddress, error);
+            }
+        }
+
+        return null;
+    }
+
+    async function addAddressToMap(address, label, icon) {
         if (!address || !address.trim()) {
             return false;
         }
 
-        const searchAddress = address + ", Hyderabad, Telangana, India";
+        const point = await geocodeAddress(address);
 
-        try {
-            const url =
-                "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" +
-                encodeURIComponent(searchAddress);
-
-            const response = await fetch(url);
-
-            if (!response.ok) {
-                throw new Error("Address lookup failed");
-            }
-
-            const results = await response.json();
-
-            if (results.length > 0) {
-                const point = [
-                    parseFloat(results[0].lat),
-                    parseFloat(results[0].lon)
-                ];
-
-                L.marker(point, { icon: icon })
-                    .addTo(map)
-                    .bindPopup(
-                        "<strong>" + label + "</strong><br>" +
-                        address.replace(/</g, "&lt;").replace(/>/g, "&gt;")
-                    );
-
-                bounds.push(point);
-                return true;
-            }
-
-            console.warn("Address not found:", searchAddress);
-            return false;
-
-        } catch (error) {
-            console.warn("Could not locate:", address, error);
+        if (!point) {
+            console.warn("Address could not be located:", address);
             return false;
         }
+
+        addMapMarker(point, label, address, icon);
+        return true;
     }
 
+    // =========================================
+    // LOAD PICKUP AND NGO DROP-OFF LOCATIONS
+    // =========================================
+
     async function loadDeliveryLocations() {
-        const cards = Array.from(document.querySelectorAll(".vol-delivery"));
+        const cards = Array.from(
+            document.querySelectorAll(".vol-delivery")
+        );
 
         if (cards.length === 0) {
             status.textContent = "No assigned deliveries to display.";
             return;
         }
 
-        let found = 0;
-        let attempted = 0;
+        let foundPickups = 0;
+        let foundDestinations = 0;
+        let missingAddresses = 0;
 
+        status.textContent =
+            "Locating donor pickup and NGO drop-off addresses...";
+
+        // Process addresses one at a time.
         for (const card of cards) {
+
             const food = card.dataset.food || "Food donation";
-            const pickup = card.dataset.pickup;
-            const destination = card.dataset.destination;
+            const pickup = (card.dataset.pickup || "").trim();
+            const destination = (card.dataset.destination || "").trim();
 
-            if (pickup && pickup.trim()) {
-                attempted++;
-                status.textContent = "Locating pickup and NGO addresses...";
-                if (await locateAddress(pickup, "Pickup: " + food, pickupIcon)) {
-                    found++;
+            // DONOR PICKUP LOCATION
+            if (pickup) {
+                const success = await addAddressToMap(
+                    pickup,
+                    "PICKUP — " + food,
+                    pickupIcon
+                );
+
+                if (success) {
+                    foundPickups++;
+                } else {
+                    missingAddresses++;
                 }
+
                 await new Promise(resolve => setTimeout(resolve, 1100));
+
+            } else {
+                missingAddresses++;
             }
 
-            if (destination && destination.trim()) {
-                attempted++;
-                status.textContent = "Locating pickup and NGO addresses...";
-                if (await locateAddress(destination, "NGO drop-off: " + food, ngoIcon)) {
-                    found++;
+            // NGO DROP-OFF LOCATION
+            if (destination) {
+                const success = await addAddressToMap(
+                    destination,
+                    "NGO DROP-OFF — " + food,
+                    ngoIcon
+                );
+
+                if (success) {
+                    foundDestinations++;
+                } else {
+                    missingAddresses++;
                 }
+
                 await new Promise(resolve => setTimeout(resolve, 1100));
+
+            } else {
+                missingAddresses++;
             }
         }
 
-        if (bounds.length > 0) {
-            map.fitBounds(bounds, { padding: [45, 45], maxZoom: 14 });
-        }
+        map.invalidateSize();
+        fitAllMarkers();
 
-        if (found > 0) {
+        const totalFound = foundPickups + foundDestinations;
+
+        if (totalFound > 0) {
             status.textContent =
-                found + " of " + attempted +
-                " addresses located. Blue = pickup, green = NGO drop-off.";
+                "Map locations loaded: " +
+                foundPickups + " pickup(s) and " +
+                foundDestinations + " NGO drop-off(s)." +
+                (missingAddresses
+                    ? " " + missingAddresses + " address(es) could not be located."
+                    : "");
         } else {
             status.textContent =
-                "No addresses could be located. Check that the saved addresses include a locality or area and city.";
+                "No pickup or NGO addresses could be placed on the map. " +
+                "Check that each saved address includes an area/locality and city.";
         }
     }
 
     loadDeliveryLocations();
 
-    document.getElementById("start-location").addEventListener("click", function () {
+    // =========================================
+    // VOLUNTEER CURRENT GPS LOCATION
+    // =========================================
+
+    document.getElementById("start-location")
+        .addEventListener("click", function () {
+
         if (!navigator.geolocation) {
-            status.textContent = "GPS is not supported by this browser.";
+            status.textContent =
+                "GPS is not supported by this browser.";
             return;
         }
 
         status.textContent = "Getting your current location...";
 
         navigator.geolocation.getCurrentPosition(
+
             function (position) {
+
                 const point = [
                     position.coords.latitude,
                     position.coords.longitude
@@ -287,69 +415,130 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 if (currentMarker) {
                     map.removeLayer(currentMarker);
+
+                    const oldIndex = mapPoints.findIndex(
+                        p => p[0] === currentMarker.getLatLng().lat &&
+                             p[1] === currentMarker.getLatLng().lng
+                    );
+
+                    if (oldIndex !== -1) {
+                        mapPoints.splice(oldIndex, 1);
+                    }
                 }
 
-                currentMarker = L.marker(point)
+                currentMarker = L.marker(point, {
+                    icon: volunteerIcon
+                })
                     .addTo(map)
-                    .bindPopup("Your current location")
+                    .bindPopup("YOUR CURRENT GPS LOCATION")
                     .openPopup();
 
-                bounds.push(point);
-                map.fitBounds(bounds, { padding: [45, 45], maxZoom: 14 });
+                mapPoints.push(point);
 
-                status.textContent = "Your GPS location is shown along with the delivery locations.";
+                map.invalidateSize();
+                fitAllMarkers();
+
+                status.textContent =
+                    "Your GPS location is shown with the donor pickup and NGO drop-off locations.";
             },
+
             function () {
-                status.textContent = "Location access was denied or unavailable. Allow location permission and try again.";
+                status.textContent =
+                    "Location access was denied or unavailable. Allow location permission and try again.";
             },
-            { enableHighAccuracy: true, timeout: 15000 }
+
+            {
+                enableHighAccuracy: true,
+                timeout: 15000
+            }
         );
     });
+
+    // =========================================
+    // QR VERIFICATION SCANNER
+    // =========================================
 
     let scanner = null;
     let scanning = false;
     let processing = false;
+
     const message = document.getElementById("qr-message");
 
-    document.getElementById("start-scanner").addEventListener("click", async function () {
+    document.getElementById("start-scanner")
+        .addEventListener("click", async function () {
+
         if (scanning) return;
 
         try {
             scanner = new Html5Qrcode("qr-reader");
 
             await scanner.start(
+
                 { facingMode: "environment" },
-                { fps: 10, qrbox: { width: 230, height: 230 } },
+
+                {
+                    fps: 10,
+                    qrbox: {
+                        width: 230,
+                        height: 230
+                    }
+                },
+
                 async function (decodedText) {
+
                     if (processing) return;
+
                     processing = true;
 
                     try {
                         const qrData = JSON.parse(decodedText);
 
-                        const response = await fetch("{{ url_for('api_verify_delivery') }}", {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify(qrData)
-                        });
+                        const response = await fetch(
+                            "{{ url_for('api_verify_delivery') }}",
+                            {
+                                method: "POST",
+                                headers: {
+                                    "Content-Type": "application/json"
+                                },
+                                body: JSON.stringify(qrData)
+                            }
+                        );
 
                         const result = await response.json();
 
-                        message.textContent = result.message || "QR verification completed.";
-                        message.style.color = result.success ? "green" : "crimson";
+                        message.textContent =
+                            result.message ||
+                            "QR verification completed.";
+
+                        message.style.color =
+                            result.success ? "green" : "crimson";
 
                         if (result.success) {
+
                             await scanner.stop();
+
                             scanning = false;
-                            document.getElementById("start-scanner").disabled = false;
-                            document.getElementById("stop-scanner").disabled = true;
+
+                            document.getElementById(
+                                "start-scanner"
+                            ).disabled = false;
+
+                            document.getElementById(
+                                "stop-scanner"
+                            ).disabled = true;
+
                             setTimeout(function () {
                                 window.location.reload();
                             }, 1200);
                         }
+
                     } catch (error) {
-                        message.textContent = "This QR code is not valid for this delivery system.";
+
+                        message.textContent =
+                            "This QR code is not valid for this delivery system.";
+
                         message.style.color = "crimson";
+
                     } finally {
                         processing = false;
                     }
@@ -357,26 +546,47 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
             scanning = true;
-            document.getElementById("start-scanner").disabled = true;
-            document.getElementById("stop-scanner").disabled = false;
-            message.textContent = "Camera is active. Point it at a delivery QR code.";
+
+            document.getElementById(
+                "start-scanner"
+            ).disabled = true;
+
+            document.getElementById(
+                "stop-scanner"
+            ).disabled = false;
+
+            message.textContent =
+                "Camera is active. Point it at a delivery QR code.";
+
             message.style.color = "";
 
         } catch (error) {
-            message.textContent = "Could not start the camera. Allow camera access and use localhost or HTTPS.";
+
+            message.textContent =
+                "Could not start the camera. Allow camera access and use localhost or HTTPS.";
+
             message.style.color = "crimson";
         }
     });
 
-    document.getElementById("stop-scanner").addEventListener("click", async function () {
+    // STOP QR SCANNER
+    document.getElementById("stop-scanner")
+        .addEventListener("click", async function () {
+
         if (scanner && scanning) {
             await scanner.stop();
             scanning = false;
         }
 
-        document.getElementById("start-scanner").disabled = false;
-        document.getElementById("stop-scanner").disabled = true;
+        document.getElementById(
+            "start-scanner"
+        ).disabled = false;
+
+        document.getElementById(
+            "stop-scanner"
+        ).disabled = true;
     });
+
 });
 </script>
 {% endblock %}
