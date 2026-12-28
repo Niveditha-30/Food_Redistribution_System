@@ -1,0 +1,637 @@
+{% extends "dashboard_base.html" %}
+
+{% block title %}My Delivery{% endblock %}
+{% block page_heading %}My Delivery{% endblock %}
+
+{% block dashboard_content %}
+
+<link rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+.delivery-page {
+    max-width: 1250px;
+    margin: auto;
+    padding: 20px;
+}
+
+.delivery-header {
+    margin-bottom: 22px;
+}
+
+.delivery-header h2 {
+    margin: 0 0 7px;
+    color: #183b32;
+}
+
+.delivery-header p {
+    color: #718078;
+    margin: 0;
+}
+
+.delivery-panel {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 22px;
+    box-shadow: 0 3px 14px rgba(0,0,0,.06);
+}
+
+.delivery-panel h3 {
+    margin-top: 0;
+    color: #183b32;
+}
+
+#delivery-map {
+    width: 100%;
+    height: 430px;
+    border-radius: 12px;
+    z-index: 1;
+}
+
+.map-legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    color: #52635b;
+    font-size: 13px;
+}
+
+.legend-dot {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    margin-right: 5px;
+}
+
+.pickup-dot { background: #2563eb; }
+.drop-dot { background: #16a34a; }
+.volunteer-dot { background: #dc2626; }
+
+.map-button {
+    background: #183b32;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    cursor: pointer;
+    margin-top: 12px;
+}
+
+.map-button:hover {
+    background: #245c49;
+}
+
+.map-status {
+    color: #64746c;
+    font-size: 13px;
+    margin-top: 10px;
+}
+
+.delivery-card {
+    background: white;
+    border: 1px solid #e5ebe7;
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 3px 12px rgba(0,0,0,.04);
+}
+
+.delivery-card h3 {
+    color: #183b32;
+    margin: 0 0 12px;
+}
+
+.delivery-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin: 16px 0;
+}
+
+.detail-box {
+    background: #f7faf8;
+    border-radius: 9px;
+    padding: 12px;
+    overflow-wrap: anywhere;
+}
+
+.detail-box strong {
+    display: block;
+    color: #52635b;
+    font-size: 12px;
+    margin-bottom: 5px;
+}
+
+.detail-box span {
+    color: #263b32;
+    font-size: 14px;
+}
+
+.delivery-status {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: #fff4d6;
+    color: #946200;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.delivery-status.picked {
+    background: #dff5e7;
+    color: #16733b;
+}
+
+.delivery-action {
+    border-top: 1px solid #e8eee9;
+    padding-top: 16px;
+    margin-top: 16px;
+}
+
+.action-button {
+    background: #198754;
+    color: white;
+    border: none;
+    padding: 11px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.action-button:hover {
+    background: #126b41;
+}
+
+.otp-input {
+    width: 150px;
+    padding: 11px;
+    border: 1px solid #cbd5ce;
+    border-radius: 8px;
+    margin-right: 8px;
+    font-size: 16px;
+    letter-spacing: 4px;
+}
+
+.empty-deliveries {
+    text-align: center;
+    padding: 45px 20px;
+    color: #718078;
+}
+
+.empty-deliveries h3 {
+    color: #183b32;
+}
+
+@media(max-width: 650px) {
+    .delivery-page {
+        padding: 12px;
+    }
+
+    .delivery-details {
+        grid-template-columns: 1fr;
+    }
+
+    #delivery-map {
+        height: 320px;
+    }
+
+    .otp-input {
+        width: 100%;
+        margin-bottom: 10px;
+    }
+}
+</style>
+
+<div class="delivery-page">
+
+    <div class="delivery-header">
+        <h2>My Delivery</h2>
+        <p>Manage your assigned food deliveries and view pickup and drop-off locations.</p>
+    </div>
+
+    <!-- MAP -->
+    <div class="delivery-panel">
+        <h3>Delivery Route Map</h3>
+
+        <div id="delivery-map"></div>
+
+        <div class="map-legend">
+            <span><span class="legend-dot pickup-dot"></span>Donor Pickup</span>
+            <span><span class="legend-dot drop-dot"></span>NGO Drop-off</span>
+            <span><span class="legend-dot volunteer-dot"></span>Your Location</span>
+        </div>
+
+        <button type="button" class="map-button" id="locate-volunteer">
+            <i class="fa-solid fa-location-crosshairs"></i>
+            Show My Current Location
+        </button>
+
+        <div class="map-status" id="map-status">
+            Loading pickup and drop-off locations...
+        </div>
+    </div>
+
+    <!-- ACTIVE DELIVERY LIST -->
+    <div class="delivery-panel">
+        <h3>Assigned and Active Deliveries</h3>
+
+        {% if deliveries %}
+
+            {% for delivery in deliveries %}
+
+            <div class="delivery-card delivery-map-item"
+                 data-pickup="{{ delivery.location or '' }}"
+                 data-destination="{{ delivery.ngo_address or '' }}"
+                 data-food="{{ delivery.food_name or 'Food Donation' }}"
+                 data-delivery-id="{{ delivery.delivery_id }}">
+
+                <h3>
+                    {{ delivery.food_name or 'Food Donation' }}
+                </h3>
+
+                <span class="delivery-status
+                    {% if delivery.delivery_status == 'Picked Up' %}picked{% endif %}">
+                    {{ delivery.delivery_status }}
+                </span>
+
+                <div class="delivery-details">
+
+                    <div class="detail-box">
+                        <strong>Delivery ID</strong>
+                        <span>#{{ delivery.delivery_id }}</span>
+                    </div>
+
+                    <div class="detail-box">
+                        <strong>Food Quantity</strong>
+                        <span>{{ delivery.quantity or 'Not specified' }}</span>
+                    </div>
+
+                    <div class="detail-box">
+                        <strong>Donor Name</strong>
+                        <span>{{ delivery.donor_name or 'Not available' }}</span>
+                    </div>
+
+                    <div class="detail-box">
+                        <strong>Donor Phone</strong>
+                        <span>{{ delivery.donor_phone or 'Not available' }}</span>
+                    </div>
+
+                    <div class="detail-box">
+                        <strong>Pickup Location</strong>
+                        <span>{{ delivery.location or delivery.donor_address or 'Address not available' }}</span>
+                    </div>
+
+                    <div class="detail-box">
+                        <strong>NGO Name</strong>
+                        <span>{{ delivery.ngo_name or 'Not available' }}</span>
+                    </div>
+
+                    <div class="detail-box">
+                        <strong>NGO Phone</strong>
+                        <span>{{ delivery.ngo_phone or 'Not available' }}</span>
+                    </div>
+
+                    <div class="detail-box">
+                        <strong>NGO Drop-off Location</strong>
+                        <span>{{ delivery.ngo_address or 'Address not available' }}</span>
+                    </div>
+
+                    <div class="detail-box">
+                        <strong>Pickup Verification</strong>
+                        <span>
+                            {% if delivery.pickup_verified %}
+                                Completed
+                            {% else %}
+                                Pending
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <div class="detail-box">
+                        <strong>Delivery Verification</strong>
+                        <span>
+                            {% if delivery.delivery_verified %}
+                                Completed
+                            {% else %}
+                                Pending
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    {% if delivery.preferred_pickup_at or delivery.scheduled_pickup_at %}
+                    <div class="detail-box">
+                        <strong>Scheduled Pickup</strong>
+                        <span>
+                            {{ delivery.scheduled_pickup_at or delivery.preferred_pickup_at }}
+                        </span>
+                    </div>
+                    {% endif %}
+
+                    {% if delivery.expiry_time %}
+                    <div class="detail-box">
+                        <strong>Food Expiry</strong>
+                        <span>{{ delivery.expiry_time }}</span>
+                    </div>
+                    {% endif %}
+
+                </div>
+
+                <div class="delivery-action">
+
+                    {% if delivery.delivery_status == 'Assigned' %}
+
+                        <p>
+                            Collect the food from the donor and confirm pickup.
+                        </p>
+
+                        <form method="POST"
+                              action="{{ url_for('mark_picked_up', delivery_id=delivery.delivery_id) }}"
+                              onsubmit="return confirm('Have you collected the food from the donor?');">
+
+                            <button type="submit" class="action-button">
+                                <i class="fa-solid fa-box"></i>
+                                Confirm Food Pickup
+                            </button>
+
+                        </form>
+
+                    {% elif delivery.delivery_status == 'Picked Up' %}
+
+                        <p>
+                            Food pickup is confirmed. Deliver it to the NGO and ask the NGO to provide the delivery OTP.
+                        </p>
+
+                        <form method="POST"
+                              action="{{ url_for('verify_otp', delivery_id=delivery.delivery_id) }}"
+                              onsubmit="return confirm('Verify the NGO delivery OTP?');">
+
+                            <input
+                                type="text"
+                                name="otp"
+                                class="otp-input"
+                                placeholder="Enter OTP"
+                                inputmode="numeric"
+                                pattern="[0-9]{4}"
+                                maxlength="4"
+                                minlength="4"
+                                required
+                                autocomplete="one-time-code">
+
+                            <button type="submit" class="action-button">
+                                <i class="fa-solid fa-shield-check"></i>
+                                Verify Delivery OTP
+                            </button>
+
+                        </form>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="empty-deliveries">
+                <h3>No Active Deliveries</h3>
+                <p>You don't have any assigned deliveries right now.</p>
+                <p>New delivery assignments will appear here.</p>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const map = L.map("delivery-map").setView(
+        [17.3850, 78.4867],
+        12
+    );
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+    }).addTo(map);
+
+    const pickupIcon = L.divIcon({
+        className: "",
+        html: '<div style="background:#2563eb;width:17px;height:17px;border:3px solid white;border-radius:50%;box-shadow:0 1px 6px #555"></div>',
+        iconSize: [20, 20],
+        iconAnchor: [10, 10]
+    });
+
+    const dropIcon = L.divIcon({
+        className: "",
+        html: '<div style="background:#16a34a;width:17px;height:17px;border:3px solid white;border-radius:50%;box-shadow:0 1px 6px #555"></div>',
+        iconSize: [20, 20],
+        iconAnchor: [10, 10]
+    });
+
+    const volunteerIcon = L.divIcon({
+        className: "",
+        html: '<div style="background:#dc2626;width:19px;height:19px;border:3px solid white;border-radius:50%;box-shadow:0 1px 6px #555"></div>',
+        iconSize: [22, 22],
+        iconAnchor: [11, 11]
+    });
+
+    const bounds = [];
+    const geocodeCache = {};
+
+    function setStatus(message) {
+        document.getElementById("map-status").textContent = message;
+    }
+
+    function cleanAddress(address) {
+        return (address || "").trim();
+    }
+
+    async function geocodeAddress(address) {
+
+        address = cleanAddress(address);
+
+        if (!address) return null;
+
+        if (geocodeCache[address]) {
+            return geocodeCache[address];
+        }
+
+        const searchAddress =
+            address + ", Hyderabad, Telangana, India";
+
+        try {
+            const response = await fetch(
+                "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" +
+                encodeURIComponent(searchAddress)
+            );
+
+            const results = await response.json();
+
+            if (results.length > 0) {
+                const point = [
+                    parseFloat(results[0].lat),
+                    parseFloat(results[0].lon)
+                ];
+
+                geocodeCache[address] = point;
+                return point;
+            }
+
+            return null;
+
+        } catch (error) {
+            console.error("Location lookup failed:", error);
+            return null;
+        }
+    }
+
+    function addMarker(point, icon, title, description) {
+
+        const marker = L.marker(point, { icon: icon }).addTo(map);
+
+        const popup = document.createElement("div");
+
+        const heading = document.createElement("strong");
+        heading.textContent = title;
+
+        const details = document.createElement("p");
+        details.textContent = description || "";
+
+        popup.appendChild(heading);
+        popup.appendChild(details);
+
+        marker.bindPopup(popup);
+
+        bounds.push(point);
+    }
+
+    async function loadDeliveryLocations() {
+
+        const deliveryItems = document.querySelectorAll(".delivery-map-item");
+
+        if (deliveryItems.length === 0) {
+            setStatus("No active delivery locations to display.");
+            return;
+        }
+
+        let foundLocations = 0;
+
+        for (const item of deliveryItems) {
+
+            const pickup = item.dataset.pickup;
+            const destination = item.dataset.destination;
+            const food = item.dataset.food;
+            const deliveryId = item.dataset.deliveryId;
+
+            if (pickup) {
+
+                const pickupPoint = await geocodeAddress(pickup);
+
+                if (pickupPoint) {
+                    addMarker(
+                        pickupPoint,
+                        pickupIcon,
+                        "Donor Pickup - " + food,
+                        pickup
+                    );
+
+                    foundLocations++;
+                }
+
+                await new Promise(resolve => setTimeout(resolve, 1100));
+            }
+
+            if (destination) {
+
+                const dropPoint = await geocodeAddress(destination);
+
+                if (dropPoint) {
+                    addMarker(
+                        dropPoint,
+                        dropIcon,
+                        "NGO Drop-off - " + food,
+                        destination
+                    );
+
+                    foundLocations++;
+                }
+
+                await new Promise(resolve => setTimeout(resolve, 1100));
+            }
+        }
+
+        if (bounds.length > 0) {
+            map.fitBounds(bounds, {
+                padding: [45, 45],
+                maxZoom: 14
+            });
+        }
+
+        setStatus(
+            foundLocations > 0
+                ? foundLocations + " pickup/drop-off locations displayed on the map."
+                : "Could not find the delivery addresses. Please check the saved addresses."
+        );
+    }
+
+    document.getElementById("locate-volunteer").addEventListener(
+        "click",
+        function () {
+
+            if (!navigator.geolocation) {
+                setStatus("Your browser does not support location access.");
+                return;
+            }
+
+            setStatus("Finding your current location...");
+
+            navigator.geolocation.getCurrentPosition(
+                function (position) {
+
+                    const point = [
+                        position.coords.latitude,
+                        position.coords.longitude
+                    ];
+
+                    L.marker(point, {
+                        icon: volunteerIcon
+                    })
+                    .addTo(map)
+                    .bindPopup("Your Current Location")
+                    .openPopup();
+
+                    map.setView(point, 14);
+
+                    setStatus("Your current location is displayed on the map.");
+                },
+
+                function (error) {
+                    setStatus(
+                        "Unable to get your location. Please allow location access in your browser."
+                    );
+                },
+
+                {
+                    enableHighAccuracy: true,
+                    timeout: 15000
+                }
+            );
+        }
+    );
+
+    loadDeliveryLocations();
+
+});
+</script>
+
+{% endblock %}
