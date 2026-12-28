@@ -1,664 +1,585 @@
+```html
+{% extends "dashboard_base.html" %}
 
-{% extends "base.html" %}
-{% block content %}
+{% block title %}Volunteer Dashboard | FoodConnect{% endblock %}
+{% block page_heading %}My Dashboard{% endblock %}
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% block dashboard_content %}
 
 <style>
-.volunteer-wrap{max-width:1180px;margin:auto;padding:24px 16px}
-.volunteer-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}
-.volunteer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:18px 0}
-.vol-card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:18px;box-shadow:0 3px 12px rgba(0,0,0,.04)}
-.vol-card h3{margin:0 0 10px}
-.vol-muted{color:#64748b;font-size:.92rem}
-.vol-btn{display:inline-block;border:0;border-radius:8px;padding:10px 14px;cursor:pointer;background:#166534;color:white;font-weight:600;text-decoration:none}
-.vol-btn.secondary{background:#334155}
-.vol-status{display:inline-block;padding:5px 10px;border-radius:20px;background:#f1f5f9;font-size:.85rem}
-#volunteer-map{width:100%;height:380px;border-radius:12px;z-index:1}
-.vol-delivery{margin:18px 0}
-.vol-delivery-layout{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.vol-delivery-details{flex:1;min-width:240px}
-.vol-action{margin-top:14px}
-@media(max-width:600px){
-    .volunteer-wrap{padding:16px 10px}
-    #volunteer-map{height:290px}
+.vol-dashboard {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.vol-welcome {
+    background: linear-gradient(120deg, #14532d, #15803d);
+    color: white;
+    padding: 25px;
+    border-radius: 16px;
+    margin-bottom: 22px;
+}
+
+.vol-welcome h2 {
+    margin: 0 0 8px;
+    font-size: 25px;
+}
+
+.vol-welcome p {
+    margin: 0;
+    opacity: .9;
+}
+
+.vol-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.vol-stat {
+    background: white;
+    padding: 20px;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+}
+
+.vol-stat-label {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.vol-stat h2 {
+    margin: 10px 0 0;
+    font-size: 29px;
+    color: #14532d;
+}
+
+.vol-panel {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 21px;
+    margin-bottom: 22px;
+}
+
+.vol-panel h3 {
+    margin: 0 0 16px;
+}
+
+.vol-muted {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.vol-btn {
+    display: inline-block;
+    padding: 10px 16px;
+    background: #166534;
+    color: white;
+    border: 0;
+    border-radius: 8px;
+    text-decoration: none;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.vol-btn:hover {
+    background: #14532d;
+    color: white;
+}
+
+.vol-btn-secondary {
+    background: #334155;
+}
+
+.vol-btn-secondary:hover {
+    background: #1e293b;
+}
+
+.vol-status {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.vol-available {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.vol-unavailable {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.vol-delivery-item {
+    border: 1px solid #e5e7eb;
+    border-radius: 11px;
+    padding: 15px;
+    margin-bottom: 12px;
+}
+
+.vol-delivery-item:last-child {
+    margin-bottom: 0;
+}
+
+.vol-delivery-item h4 {
+    margin: 0 0 8px;
+}
+
+.vol-delivery-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.vol-alert {
+    border-left: 4px solid #dc2626;
+    background: #fff7ed;
+    padding: 13px 15px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+}
+
+.vol-alert strong {
+    color: #991b1b;
+}
+
+.vol-history {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.vol-history th,
+.vol-history td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 14px;
+}
+
+.vol-history th {
+    background: #f8fafc;
+    color: #475569;
+}
+
+.vol-completed {
+    color: #166534;
+    font-weight: 600;
+}
+
+.vol-leaderboard {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.vol-leaderboard td {
+    padding: 11px 8px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.vol-rank {
+    font-weight: 700;
+    color: #166534;
+}
+
+.vol-empty {
+    text-align: center;
+    padding: 25px;
+    color: #64748b;
+    background: #f8fafc;
+    border-radius: 10px;
+}
+
+.vol-month {
+    display: flex;
+    justify-content: space-between;
+    padding: 11px 0;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.vol-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+}
+
+.vol-section-heading h3 {
+    margin: 0;
+}
+
+@media(max-width:600px) {
+    .vol-welcome {
+        padding: 19px;
+    }
+
+    .vol-history {
+        min-width: 600px;
+    }
+
+    .vol-table-wrap {
+        overflow-x: auto;
+    }
 }
 </style>
 
-<div class="volunteer-wrap">
+<div class="vol-dashboard">
 
-    <div class="volunteer-head">
-        <div>
-            <h1>Volunteer Dashboard</h1>
-            <p class="vol-muted">
-                Manage pickups, track delivery locations and view your contributions.
-            </p>
-        </div>
-
-        <a class="vol-btn secondary" href="{{ url_for('profile') }}">
-            My Profile
-        </a>
+    <!-- WELCOME -->
+    <div class="vol-welcome">
+        <h2>Welcome, {{ session.get('name', 'Volunteer') }}!</h2>
+        <p>
+            Thank you for helping deliver food to people who need it.
+            Track your contributions and delivery history here.
+        </p>
     </div>
 
-    <!-- DASHBOARD STATISTICS -->
-    <div class="volunteer-grid">
+    <!-- VOLUNTEER AVAILABILITY -->
+    <div class="vol-panel">
 
-        <div class="vol-card">
-            <div class="vol-muted">Assigned deliveries</div>
-            <h2>{{ deliveries|length }}</h2>
+        <div class="vol-delivery-meta">
+
+            <div>
+                <h3 style="margin-bottom:8px;">Delivery availability</h3>
+
+                {% if volunteer_info.is_available %}
+                    <span class="vol-status vol-available">
+                        Available for new deliveries
+                    </span>
+                {% else %}
+                    <span class="vol-status vol-unavailable">
+                        Currently unavailable
+                    </span>
+                {% endif %}
+
+                <p class="vol-muted" style="margin-top:10px;">
+                    Control whether NGOs can assign new deliveries to you.
+                </p>
+            </div>
+
+            <form method="POST" action="{{ url_for('toggle_availability') }}">
+                {% if volunteer_info.is_available %}
+                    <button type="submit" class="vol-btn vol-btn-secondary">
+                        Go Unavailable
+                    </button>
+                {% else %}
+                    <button type="submit" class="vol-btn">
+                        Become Available
+                    </button>
+                {% endif %}
+            </form>
+
         </div>
-
-        <div class="vol-card">
-            <div class="vol-muted">Pickup completed</div>
-            <h2>{{ deliveries|selectattr('pickup_verified')|list|length }}</h2>
-        </div>
-
-        <div class="vol-card">
-            <div class="vol-muted">Delivered</div>
-            <h2>{{ deliveries|selectattr('delivery_verified')|list|length }}</h2>
-        </div>
-
-    </div>
-
-    <!-- VOLUNTEER MAP -->
-    <div class="vol-card">
-
-        <h3>Live GPS location and delivery map</h3>
-
-        <p class="vol-muted">
-            Blue markers show donor pickup locations.
-            Green markers show NGO drop-off locations.
-            Red marker shows your current GPS location.
-        </p>
-
-        <button type="button" class="vol-btn" id="start-location">
-            Use my current location
-        </button>
-
-        <p id="gps-status" class="vol-muted" aria-live="polite">
-            Preparing delivery locations...
-        </p>
-
-        <div id="volunteer-map" style="margin-top:14px;"></div>
-
-        <p class="vol-muted" style="margin-top:12px;">
-            🔵 Pickup location |
-            🟢 NGO drop-off |
-            🔴 Volunteer GPS
-        </p>
 
     </div>
 
-    <!-- ASSIGNED DELIVERIES -->
-    <h2 style="margin-top:28px;">My assigned deliveries</h2>
+    <!-- STATISTICS -->
+    <div class="vol-stats">
 
-    {% if deliveries %}
+        <div class="vol-stat">
+            <div class="vol-stat-label">Total assigned deliveries</div>
+            <h2>{{ assigned_count }}</h2>
+        </div>
 
-        {% for delivery in deliveries %}
+        <div class="vol-stat">
+            <div class="vol-stat-label">Active deliveries</div>
+            <h2>{{ active_count }}</h2>
+        </div>
 
-        <div class="vol-card vol-delivery"
-             data-pickup="{{ delivery.location or '' }}"
-             data-destination="{{ delivery.ngo_address or '' }}"
-             data-food="{{ delivery.food_name or 'Food donation' }}"
-             data-delivery-id="{{ delivery.delivery_id }}">
+        <div class="vol-stat">
+            <div class="vol-stat-label">Completed deliveries</div>
+            <h2>{{ delivered_count }}</h2>
+        </div>
 
-            <div class="vol-delivery-layout">
+        <div class="vol-stat">
+            <div class="vol-stat-label">Reward points</div>
+            <h2>{{ volunteer_info.reward_points or 0 }}</h2>
+        </div>
 
-                <div class="vol-delivery-details">
+        <div class="vol-stat">
+            <div class="vol-stat-label">Leaderboard rank</div>
+            <h2>#{{ volunteer_rank }}</h2>
+        </div>
 
-                    <h3>{{ delivery.food_name or 'Food donation' }}</h3>
+    </div>
 
-                    <p>
-                        <strong>Quantity:</strong>
-                        {{ delivery.quantity or 'Not specified' }}
-                    </p>
+    <!-- NEW / ACTIVE DELIVERIES -->
+    <div class="vol-panel">
 
-                    <p>
-                        <strong>Pickup location:</strong>
-                        {{ delivery.location or 'Address not provided' }}
-                    </p>
+        <div class="vol-section-heading">
+            <h3>New and active deliveries</h3>
 
-                    <p>
-                        <strong>Donor:</strong>
-                        {{ delivery.donor_name or 'Not available' }}
-                    </p>
+            <a href="{{ url_for('volunteer_deliveries') }}" class="vol-btn">
+                View My Deliveries
+            </a>
+        </div>
 
-                    <p>
-                        <strong>NGO / Drop-off:</strong>
-                        {{ delivery.ngo_name or 'Not assigned' }} —
-                        {{ delivery.ngo_address or 'Address not provided' }}
-                    </p>
+        {% if active_deliveries %}
 
-                    <p>
-                        <strong>Delivery status:</strong>
-                        <span class="vol-status">
-                            {{ delivery.delivery_status }}
-                        </span>
-                    </p>
+            {% for delivery in active_deliveries[:5] %}
 
-                    <p>
-                        <strong>Pickup verification:</strong>
-                        {% if delivery.pickup_verified %}
-                            Completed
-                        {% else %}
-                            Pending
-                        {% endif %}
-                    </p>
+                <div class="vol-delivery-item">
 
-                    <p>
-                        <strong>Delivery verification:</strong>
-                        {% if delivery.delivery_verified %}
-                            Completed
-                        {% else %}
-                            Pending
-                        {% endif %}
-                    </p>
+                    <div class="vol-delivery-meta">
 
-                    {% if delivery.delivery_status == 'Assigned' and not delivery.pickup_verified %}
+                        <div>
+                            <h4>{{ delivery.food_name or 'Food donation' }}</h4>
 
-                    <form method="POST"
-                          class="vol-action"
-                          action="{{ url_for('mark_picked_up', delivery_id=delivery.delivery_id) }}"
-                          onsubmit="return confirm('Confirm that you have collected this food donation?');">
+                            <p class="vol-muted">
+                                Quantity: {{ delivery.quantity or 'Not specified' }}
+                            </p>
 
-                        <button type="submit" class="vol-btn">
-                            Confirm Food Pickup
-                        </button>
+                            <p class="vol-muted">
+                                Pickup: {{ delivery.location or 'Address not provided' }}
+                            </p>
 
-                    </form>
+                            <p class="vol-muted">
+                                NGO: {{ delivery.ngo_name or 'Not assigned' }}
+                            </p>
+                        </div>
 
-                    {% elif delivery.pickup_verified and not delivery.delivery_verified %}
+                        <div>
+                            <span class="vol-status
+                                {% if delivery.delivery_status == 'Picked Up' %}
+                                    vol-available
+                                {% else %}
+                                    vol-unavailable
+                                {% endif %}">
+                                {{ delivery.delivery_status }}
+                            </span>
+                        </div>
 
-                        <p class="vol-muted vol-action">
-                            Pickup completed. Proceed to the NGO drop-off location.
-                        </p>
-
-                    {% elif delivery.delivery_verified %}
-
-                        <p class="vol-muted vol-action">
-                            This delivery has been completed.
-                        </p>
-
-                    {% endif %}
+                    </div>
 
                 </div>
 
+            {% endfor %}
+
+            {% if active_count > 5 %}
+                <p class="vol-muted">
+                    Showing 5 of {{ active_count }} active deliveries.
+                </p>
+            {% endif %}
+
+        {% else %}
+
+            <div class="vol-empty">
+                <h4>No active deliveries</h4>
+                <p>
+                    New deliveries assigned by NGOs will appear here.
+                </p>
             </div>
 
+        {% endif %}
+
+    </div>
+
+    <!-- URGENT DELIVERY ALERTS -->
+    <div class="vol-panel">
+
+        <h3>Urgent delivery alerts</h3>
+
+        {% if urgent_deliveries %}
+
+            {% for delivery in urgent_deliveries %}
+
+                <div class="vol-alert">
+
+                    <strong>
+                        {{ delivery.urgency_level }} — {{ delivery.food_name }}
+                    </strong>
+
+                    <p class="vol-muted">
+                        Quantity: {{ delivery.quantity or 'Not specified' }}
+                    </p>
+
+                    <p class="vol-muted">
+                        Pickup: {{ delivery.location or 'Address not provided' }}
+                    </p>
+
+                    <p class="vol-muted">
+                        {{ delivery.time_remaining }}
+                    </p>
+
+                    <a href="{{ url_for('volunteer_deliveries') }}"
+                       class="vol-btn">
+                        View Delivery
+                    </a>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="vol-empty">
+                No urgent delivery alerts right now.
+            </div>
+
+        {% endif %}
+
+    </div>
+
+    <!-- COMPLETED DELIVERY HISTORY -->
+    <div class="vol-panel">
+
+        <div class="vol-section-heading">
+            <h3>Delivery history</h3>
+
+            <span class="vol-status vol-available">
+                {{ delivered_count }} completed
+            </span>
         </div>
 
-        {% endfor %}
+        {% if completed_deliveries %}
 
-    {% else %}
+            <div class="vol-table-wrap">
 
-        <div class="vol-card">
-            <h3>No deliveries assigned yet</h3>
+                <table class="vol-history">
 
-            <p class="vol-muted">
-                When an NGO approves a donation request,
-                the system will assign it to a registered volunteer.
-            </p>
-        </div>
+                    <thead>
+                        <tr>
+                            <th>Food</th>
+                            <th>Quantity</th>
+                            <th>NGO</th>
+                            <th>Pickup location</th>
+                            <th>Completed date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
 
-    {% endif %}
+                    <tbody>
+
+                        {% for delivery in completed_deliveries %}
+
+                            <tr>
+                                <td>
+                                    <strong>{{ delivery.food_name or 'Food donation' }}</strong>
+                                </td>
+
+                                <td>{{ delivery.quantity or '—' }}</td>
+
+                                <td>{{ delivery.ngo_name or '—' }}</td>
+
+                                <td>{{ delivery.location or '—' }}</td>
+
+                                <td>
+                                    {% if delivery.delivered_at %}
+                                        {{ delivery.delivered_at.strftime('%d %b %Y, %I:%M %p') }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+
+                                <td class="vol-completed">
+                                    Completed
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        {% else %}
+
+            <div class="vol-empty">
+                <h4>No completed deliveries yet</h4>
+                <p>
+                    Your completed delivery history will appear here
+                    after successful NGO OTP verification.
+                </p>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+    <!-- MONTHLY IMPACT -->
+    <div class="vol-panel">
+
+        <h3>Monthly delivery impact</h3>
+
+        {% if monthly_impact %}
+
+            {% for item in monthly_impact %}
+
+                <div class="vol-month">
+                    <span>{{ item.month }}</span>
+                    <strong>{{ item.total_deliveries }} deliveries</strong>
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="vol-empty">
+                Your monthly delivery statistics will appear here.
+            </div>
+
+        {% endif %}
+
+    </div>
+
+    <!-- LEADERBOARD -->
+    <div class="vol-panel">
+
+        <h3>Volunteer leaderboard</h3>
+
+        {% if leaderboard %}
+
+            <table class="vol-leaderboard">
+
+                <tbody>
+
+                    {% for volunteer in leaderboard %}
+
+                        <tr>
+                            <td class="vol-rank">#{{ loop.index }}</td>
+
+                            <td>
+                                {{ volunteer.name }}
+
+                                {% if volunteer.id == session.get('user_id') %}
+                                    <strong>(You)</strong>
+                                {% endif %}
+                            </td>
+
+                            <td style="text-align:right;">
+                                <strong>
+                                    {{ volunteer.reward_points or 0 }} points
+                                </strong>
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        {% else %}
+
+            <div class="vol-empty">
+                Leaderboard information is not available.
+            </div>
+
+        {% endif %}
+
+    </div>
 
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-
-    // =====================================
-    // INITIALIZE MAP
-    // =====================================
-
-    const status = document.getElementById("gps-status");
-
-    if (typeof L === "undefined") {
-        status.textContent = "Map library could not load. Refresh the page.";
-        return;
-    }
-
-    const map = L.map("volunteer-map").setView(
-        [17.3850, 78.4867],
-        11
-    );
-
-    L.tileLayer(
-        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-        {
-            maxZoom: 19,
-            attribution: "&copy; OpenStreetMap contributors"
-        }
-    ).addTo(map);
-
-    const mapPoints = [];
-    const geocodeCache = new Map();
-
-    let currentMarker = null;
-
-    // =====================================
-    // MAP MARKER ICONS
-    // =====================================
-
-    const pickupIcon = L.icon({
-        iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png",
-        shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
-        iconSize: [25, 41],
-        iconAnchor: [12, 41],
-        popupAnchor: [1, -34],
-        shadowSize: [41, 41]
-    });
-
-    const ngoIcon = L.icon({
-        iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-green.png",
-        shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
-        iconSize: [25, 41],
-        iconAnchor: [12, 41],
-        popupAnchor: [1, -34],
-        shadowSize: [41, 41]
-    });
-
-    const volunteerIcon = L.icon({
-        iconUrl: "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png",
-        shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
-        iconSize: [25, 41],
-        iconAnchor: [12, 41],
-        popupAnchor: [1, -34],
-        shadowSize: [41, 41]
-    });
-
-    // =====================================
-    // SAFE POPUP TEXT
-    // =====================================
-
-    function escapeHtml(value) {
-
-        return String(value || "").replace(/[&<>"']/g, function (character) {
-
-            return {
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#039;"
-            }[character];
-
-        });
-
-    }
-
-    // =====================================
-    // AUTOMATIC MAP ZOOM
-    // =====================================
-
-    function fitAllMarkers() {
-
-        if (mapPoints.length === 1) {
-
-            map.setView(mapPoints[0], 14);
-
-        } else if (mapPoints.length > 1) {
-
-            map.fitBounds(
-                L.latLngBounds(mapPoints),
-                {
-                    padding: [40, 40],
-                    maxZoom: 14
-                }
-            );
-
-        }
-
-    }
-
-    // =====================================
-    // ADD MARKER
-    // =====================================
-
-    function addMarker(point, title, address, icon) {
-
-        L.marker(point, { icon: icon })
-            .addTo(map)
-            .bindPopup(
-                "<strong>" + escapeHtml(title) + "</strong><br>" +
-                escapeHtml(address)
-            );
-
-        mapPoints.push(point);
-
-    }
-
-    // =====================================
-    // ADDRESS GEOCODING
-    // =====================================
-
-    async function geocodeAddress(address) {
-
-        const cleanAddress = (address || "").trim();
-
-        if (!cleanAddress) {
-            return null;
-        }
-
-        if (geocodeCache.has(cleanAddress)) {
-            return geocodeCache.get(cleanAddress);
-        }
-
-        const searches = [cleanAddress];
-
-        if (!/hyderabad|telangana|india/i.test(cleanAddress)) {
-
-            searches.push(
-                cleanAddress + ", Hyderabad, Telangana, India"
-            );
-
-        }
-
-        let locatedPoint = null;
-
-        for (const searchAddress of searches) {
-
-            try {
-
-                const endpoint =
-                    "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" +
-                    encodeURIComponent(searchAddress);
-
-                const response = await fetch(endpoint);
-
-                if (!response.ok) {
-                    continue;
-                }
-
-                const results = await response.json();
-
-                if (Array.isArray(results) && results.length > 0) {
-
-                    const lat = Number(results[0].lat);
-                    const lon = Number(results[0].lon);
-
-                    if (
-                        Number.isFinite(lat) &&
-                        Number.isFinite(lon)
-                    ) {
-
-                        locatedPoint = [lat, lon];
-                        break;
-
-                    }
-
-                }
-
-            } catch (error) {
-
-                console.warn(
-                    "Address lookup failed:",
-                    searchAddress,
-                    error
-                );
-
-            }
-
-        }
-
-        geocodeCache.set(cleanAddress, locatedPoint);
-
-        return locatedPoint;
-
-    }
-
-    // =====================================
-    // ADD ADDRESS MARKER
-    // =====================================
-
-    async function addAddressMarker(address, title, icon) {
-
-        if (!address || !address.trim()) {
-            return false;
-        }
-
-        const point = await geocodeAddress(address);
-
-        if (!point) {
-
-            console.warn(
-                "Could not find map coordinates for:",
-                address
-            );
-
-            return false;
-
-        }
-
-        addMarker(point, title, address, icon);
-
-        return true;
-
-    }
-
-    // =====================================
-    // LOAD DONOR AND NGO LOCATIONS
-    // =====================================
-
-    async function loadDeliveryLocations() {
-
-        const cards = Array.from(
-            document.querySelectorAll(".vol-delivery")
-        );
-
-        if (cards.length === 0) {
-
-            status.textContent =
-                "No assigned deliveries to display on the map.";
-
-            return;
-
-        }
-
-        let pickupCount = 0;
-        let dropoffCount = 0;
-        let missingCount = 0;
-
-        const processedAddresses = new Set();
-
-        status.textContent =
-            "Finding donor pickup and NGO drop-off locations...";
-
-        for (const card of cards) {
-
-            const food =
-                card.dataset.food || "Food donation";
-
-            const pickup =
-                (card.dataset.pickup || "").trim();
-
-            const destination =
-                (card.dataset.destination || "").trim();
-
-            // DONOR PICKUP
-
-            if (pickup) {
-
-                const key = "pickup:" + pickup.toLowerCase();
-
-                if (!processedAddresses.has(key)) {
-
-                    processedAddresses.add(key);
-
-                    const success = await addAddressMarker(
-                        pickup,
-                        "PICKUP — " + food,
-                        pickupIcon
-                    );
-
-                    if (success) {
-                        pickupCount++;
-                    } else {
-                        missingCount++;
-                    }
-
-                    await new Promise(
-                        resolve => setTimeout(resolve, 1100)
-                    );
-
-                }
-
-            } else {
-
-                missingCount++;
-
-            }
-
-            // NGO DROP-OFF
-
-            if (destination) {
-
-                const key = "ngo:" + destination.toLowerCase();
-
-                if (!processedAddresses.has(key)) {
-
-                    processedAddresses.add(key);
-
-                    const success = await addAddressMarker(
-                        destination,
-                        "NGO DROP-OFF — " + food,
-                        ngoIcon
-                    );
-
-                    if (success) {
-                        dropoffCount++;
-                    } else {
-                        missingCount++;
-                    }
-
-                    await new Promise(
-                        resolve => setTimeout(resolve, 1100)
-                    );
-
-                }
-
-            } else {
-
-                missingCount++;
-
-            }
-
-        }
-
-        map.invalidateSize();
-
-        fitAllMarkers();
-
-        if (pickupCount + dropoffCount > 0) {
-
-            status.textContent =
-                pickupCount + " pickup location(s) and " +
-                dropoffCount + " NGO drop-off location(s) shown." +
-                (
-                    missingCount
-                        ? " " + missingCount + " address(es) could not be located."
-                        : ""
-                );
-
-        } else {
-
-            status.textContent =
-                "No addresses could be located. Check that saved addresses include a locality and city.";
-
-        }
-
-    }
-
-    loadDeliveryLocations();
-
-    // =====================================
-    // VOLUNTEER GPS LOCATION
-    // =====================================
-
-    document.getElementById("start-location")
-        .addEventListener("click", function () {
-
-        if (!navigator.geolocation) {
-
-            status.textContent =
-                "GPS is not supported by this browser.";
-
-            return;
-
-        }
-
-        status.textContent =
-            "Getting your current GPS location...";
-
-        navigator.geolocation.getCurrentPosition(
-
-            function (position) {
-
-                const point = [
-                    position.coords.latitude,
-                    position.coords.longitude
-                ];
-
-                if (currentMarker) {
-
-                    const oldPoint = currentMarker.getLatLng();
-
-                    map.removeLayer(currentMarker);
-
-                    const oldIndex = mapPoints.findIndex(function (item) {
-
-                        return (
-                            item[0] === oldPoint.lat &&
-                            item[1] === oldPoint.lng
-                        );
-
-                    });
-
-                    if (oldIndex !== -1) {
-                        mapPoints.splice(oldIndex, 1);
-                    }
-
-                }
-
-                currentMarker = L.marker(
-                    point,
-                    { icon: volunteerIcon }
-                )
-                    .addTo(map)
-                    .bindPopup("YOUR CURRENT GPS LOCATION")
-                    .openPopup();
-
-                mapPoints.push(point);
-
-                map.invalidateSize();
-
-                fitAllMarkers();
-
-                status.textContent =
-                    "Your GPS location is displayed with donor pickup and NGO drop-off markers.";
-
-            },
-
-            function () {
-
-                status.textContent =
-                    "Location permission was denied or unavailable. Allow location access and try again.";
-
-            },
-
-            {
-                enableHighAccuracy: true,
-                timeout: 15000,
-                maximumAge: 30000
-            }
-
-        );
-
-    });
-
-});
-</script>
-
 {% endblock %}
+```
