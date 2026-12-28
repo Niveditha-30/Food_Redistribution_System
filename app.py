@@ -1,4 +1,3 @@
-
 import os
 import re
 import secrets
@@ -47,7 +46,6 @@ def allowed_image(filename):
 # ==================================================
 
 def get_food_urgency(expiry_time):
-    """Classify a food donation by time remaining before its deadline."""
     if not expiry_time:
         return {
             "urgency_level": "Deadline unavailable",
@@ -91,7 +89,6 @@ def get_food_urgency(expiry_time):
     }
 
 
-
 # ==================================================
 # DATABASE CONNECTION
 # ==================================================
@@ -107,32 +104,45 @@ def get_db_connection():
 
 
 def ensure_donation_extension_columns(cursor):
-    """Add the newer food classification and storage fields safely."""
     columns = {
         "donation_type": "VARCHAR(30) NOT NULL DEFAULT 'cooked'",
         "storage_condition": "VARCHAR(255) NULL",
         "shelf_life": "VARCHAR(100) NULL"
     }
+
     for column_name, definition in columns.items():
-        cursor.execute("SHOW COLUMNS FROM donations LIKE %s", (column_name,))
+        cursor.execute(
+            "SHOW COLUMNS FROM donations LIKE %s",
+            (column_name,)
+        )
+
         if not cursor.fetchone():
             cursor.execute(
                 f"ALTER TABLE donations ADD COLUMN {column_name} {definition}"
             )
 
 
-
 def ensure_pickup_scheduling_columns(cursor):
-    """Add pickup scheduling fields without changing existing records."""
     additions = [
         ("donations", "preferred_pickup_at", "DATETIME NULL"),
         ("deliveries", "scheduled_pickup_at", "DATETIME NULL"),
-        ("deliveries", "pickup_schedule_status", "VARCHAR(20) NOT NULL DEFAULT 'Pending'")
+        (
+            "deliveries",
+            "pickup_schedule_status",
+            "VARCHAR(20) NOT NULL DEFAULT 'Pending'"
+        )
     ]
+
     for table_name, column_name, definition in additions:
-        cursor.execute(f"SHOW COLUMNS FROM {table_name} LIKE %s", (column_name,))
+        cursor.execute(
+            f"SHOW COLUMNS FROM {table_name} LIKE %s",
+            (column_name,)
+        )
+
         if not cursor.fetchone():
-            cursor.execute(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {definition}")
+            cursor.execute(
+                f"ALTER TABLE {table_name} ADD COLUMN {column_name} {definition}"
+            )
 
 
 # ==================================================
@@ -323,7 +333,6 @@ def register():
         cursor = db.cursor()
 
         try:
-
             cursor.execute("""
                 INSERT INTO users
                 (name, email, password, phone, address, role)
@@ -339,7 +348,6 @@ def register():
             return redirect(url_for("login"))
 
         except mysql.connector.IntegrityError:
-
             db.rollback()
             flash("This email address is already registered.")
             return redirect(url_for("register"))
@@ -374,7 +382,6 @@ def login():
         cursor = db.cursor(dictionary=True)
 
         try:
-
             cursor.execute("""
                 SELECT *
                 FROM users
@@ -454,7 +461,6 @@ def profile():
                 flash("Name cannot be empty.")
 
             else:
-
                 cursor.execute("""
                     UPDATE users
                     SET name = %s,
@@ -509,9 +515,15 @@ def donor_dashboard():
 
         donations = cursor.fetchall()
 
-        cursor.execute("SELECT reward_points FROM users WHERE id = %s", (session["user_id"],))
+        cursor.execute("""
+            SELECT reward_points
+            FROM users
+            WHERE id = %s
+        """, (session["user_id"],))
+
         donor_rewards = cursor.fetchone() or {"reward_points": 0}
         donor_points = donor_rewards.get("reward_points") or 0
+
         donor_badge = (
             "Food Champion" if donor_points >= 200 else
             "Community Supporter" if donor_points >= 100 else
@@ -530,17 +542,24 @@ def donor_dashboard():
         db.close()
 
 
+# ==================================================
+# EXPORT IMPACT REPORT
+# ==================================================
+
 @app.route("/export_impact_report")
 @login_required()
 def export_impact_report():
+
     if session.get("role") not in ("donor", "admin"):
         flash("Only donors and administrators can export impact reports.")
         return redirect(url_for("dashboard"))
 
     db = get_db_connection()
     cursor = db.cursor(dictionary=True)
+
     try:
         ensure_donation_extension_columns(cursor)
+
         query = """
             SELECT d.id, d.food_name, d.food_type, d.donation_type,
                    d.quantity, d.location, d.storage_condition, d.shelf_life,
@@ -552,22 +571,28 @@ def export_impact_report():
             LEFT JOIN deliveries de ON de.donation_id = d.id
             LEFT JOIN users volunteer ON volunteer.id = de.volunteer_id
         """
+
         params = ()
+
         if session.get("role") == "donor":
             query += " WHERE d.donor_id = %s"
             params = (session["user_id"],)
+
         query += " ORDER BY d.id DESC"
+
         cursor.execute(query, params)
         rows = cursor.fetchall()
 
         output = io.StringIO()
         writer = csv.writer(output)
+
         writer.writerow([
             "Donation ID", "Donor", "Food Name", "Food Category",
             "Donation Type", "Quantity", "Location", "Storage Condition",
             "Shelf Life", "Donation Status", "Collection / Expiry Deadline",
             "Delivery Status", "Delivery Verified", "Volunteer", "Delivered At"
         ])
+
         for row in rows:
             writer.writerow([
                 row.get("id"), row.get("donor_name"), row.get("food_name"),
@@ -577,12 +602,17 @@ def export_impact_report():
                 row.get("delivery_status"), row.get("delivery_verified"),
                 row.get("volunteer_name"), row.get("delivered_at")
             ])
+
         filename = "foodconnect_impact_report.csv"
+
         return Response(
             "\ufeff" + output.getvalue(),
             mimetype="text/csv; charset=utf-8",
-            headers={"Content-Disposition": f"attachment; filename={filename}"}
+            headers={
+                "Content-Disposition": f"attachment; filename={filename}"
+            }
         )
+
     finally:
         cursor.close()
         db.close()
@@ -604,17 +634,32 @@ def add_donation():
         location = request.form.get("location", "").strip()
         description = request.form.get("description", "").strip()
         expiry_time = request.form.get("expiry_time", "").strip()
-        donation_type = request.form.get("donation_type", "cooked").strip().lower()
-        storage_condition = request.form.get("storage_condition", "").strip()
+        donation_type = request.form.get(
+            "donation_type", "cooked"
+        ).strip().lower()
+
+        storage_condition = request.form.get(
+            "storage_condition", ""
+        ).strip()
+
         shelf_life = request.form.get("shelf_life", "").strip()
-        preferred_pickup_text = request.form.get("preferred_pickup_at", "").strip()
+
+        preferred_pickup_text = request.form.get(
+            "preferred_pickup_at", ""
+        ).strip()
+
         preferred_pickup_at = None
+
         if preferred_pickup_text:
             try:
-                preferred_pickup_at = datetime.strptime(preferred_pickup_text, "%Y-%m-%dT%H:%M")
+                preferred_pickup_at = datetime.strptime(
+                    preferred_pickup_text, "%Y-%m-%dT%H:%M"
+                )
+
                 if preferred_pickup_at <= datetime.now():
                     flash("Preferred pickup time must be in the future.")
                     return redirect(url_for("add_donation"))
+
             except ValueError:
                 flash("Please enter a valid preferred pickup date and time.")
                 return redirect(url_for("add_donation"))
@@ -630,7 +675,6 @@ def add_donation():
             return redirect(url_for("add_donation"))
 
         try:
-
             expiry = datetime.strptime(
                 expiry_time, "%Y-%m-%dT%H:%M"
             )
@@ -640,7 +684,6 @@ def add_donation():
                 return redirect(url_for("add_donation"))
 
         except ValueError:
-
             flash("Please enter a valid collection deadline.")
             return redirect(url_for("add_donation"))
 
@@ -669,9 +712,9 @@ def add_donation():
         cursor = db.cursor()
 
         try:
-
             ensure_donation_extension_columns(cursor)
             ensure_pickup_scheduling_columns(cursor)
+
             cursor.execute("""
                 INSERT INTO donations
                 (
@@ -680,7 +723,8 @@ def add_donation():
                     shelf_life, expiry_time, preferred_pickup_at, status, food_image
                 )
                 VALUES (
-                    %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'Available', %s
+                    %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                    'Available', %s
                 )
             """, (
                 session["user_id"], food_name, food_type, donation_type,
@@ -689,15 +733,12 @@ def add_donation():
             ))
 
             db.commit()
-
             flash("Food donation published successfully.")
 
         except Exception as error:
-
             db.rollback()
 
             if image_path:
-
                 saved_file = os.path.join(
                     app.root_path,
                     "static",
@@ -733,6 +774,7 @@ def ngo_dashboard():
 
         ensure_donation_extension_columns(cursor)
         ensure_pickup_scheduling_columns(cursor)
+
         ngo_id = session["user_id"]
 
         cursor.execute("""
@@ -765,7 +807,10 @@ def ngo_dashboard():
 
             donation["match_score"] = score
             donation["match_reasons"] = reasons
-            donation.update(get_food_urgency(donation.get("expiry_time")))
+
+            donation.update(
+                get_food_urgency(donation.get("expiry_time"))
+            )
 
         donations.sort(
             key=lambda item: (
@@ -880,6 +925,7 @@ def ngo_dashboard():
             AND expiry_time > NOW()
             AND expiry_time <= DATE_ADD(NOW(), INTERVAL 3 HOUR)
         """)
+
         critical_count = cursor.fetchone()["critical_count"]
 
         cursor.execute("""
@@ -901,6 +947,7 @@ def ngo_dashboard():
         monthly_data = cursor.fetchall()
 
         page_view = request.args.get("view", "dashboard")
+
         if page_view not in ("dashboard", "available"):
             page_view = "dashboard"
 
@@ -926,8 +973,7 @@ def ngo_dashboard():
 
 
 # ==================================================
-# ==================================================
-# NGO FOOD QUALITY FEEDBACK AFTER COMPLETED DELIVERY
+# NGO FOOD QUALITY FEEDBACK
 # ==================================================
 
 @app.route("/submit_food_quality_feedback/<int:delivery_id>", methods=["POST"])
@@ -942,8 +988,6 @@ def submit_food_quality_feedback(delivery_id):
         "quality_safe"
     ]
 
-    # Every checkbox is optional. Save selected checks as 1
-    # and unchecked items as 0.
     quality_values = {
         field: 1 if request.form.get(field) == "1" else 0
         for field in quality_fields
@@ -981,7 +1025,10 @@ def submit_food_quality_feedback(delivery_id):
         """, (delivery_id,))
 
         if cursor.fetchone():
-            flash("Food quality feedback has already been submitted for this delivery.")
+            flash(
+                "Food quality feedback has already been submitted "
+                "for this delivery."
+            )
             return redirect(url_for("ngo_dashboard"))
 
         cursor.execute("""
@@ -1016,9 +1063,11 @@ def submit_food_quality_feedback(delivery_id):
     except mysql.connector.IntegrityError:
         db.rollback()
         flash("Feedback has already been submitted for this delivery.")
+
     except Exception as error:
         db.rollback()
         flash("Unable to submit food quality feedback: " + str(error))
+
     finally:
         cursor.close()
         db.close()
@@ -1027,12 +1076,13 @@ def submit_food_quality_feedback(delivery_id):
 
 
 # ==================================================
-# NGO VOLUNTEER RATING AFTER COMPLETED DELIVERY
+# NGO VOLUNTEER RATING
 # ==================================================
 
 @app.route("/submit_volunteer_rating/<int:delivery_id>", methods=["POST"])
 @login_required("ngo")
 def submit_volunteer_rating(delivery_id):
+
     rating_text = request.form.get("rating", "").strip()
     comments = request.form.get("rating_comments", "").strip()
 
@@ -1042,6 +1092,7 @@ def submit_volunteer_rating(delivery_id):
 
     db = get_db_connection()
     cursor = db.cursor(dictionary=True)
+
     try:
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS volunteer_ratings (
@@ -1057,6 +1108,7 @@ def submit_volunteer_rating(delivery_id):
                 INDEX idx_volunteer_rating_ngo (ngo_id)
             )
         """)
+
         cursor.execute("""
             SELECT de.id, de.donation_id, de.volunteer_id
             FROM deliveries de
@@ -1066,30 +1118,45 @@ def submit_volunteer_rating(delivery_id):
                 AND de.delivery_verified = 1
             LIMIT 1
         """, (session["user_id"], delivery_id))
+
         delivery = cursor.fetchone()
+
         if not delivery or not delivery["volunteer_id"]:
             flash("Rating is available only for your completed deliveries.")
             return redirect(url_for("ngo_dashboard"))
+
         cursor.execute("""
             INSERT INTO volunteer_ratings
                 (delivery_id, donation_id, ngo_id, volunteer_id, rating, comments)
             VALUES (%s, %s, %s, %s, %s, %s)
-        """, (delivery_id, delivery["donation_id"], session["user_id"],
-              delivery["volunteer_id"], int(rating_text), comments or None))
+        """, (
+            delivery_id,
+            delivery["donation_id"],
+            session["user_id"],
+            delivery["volunteer_id"],
+            int(rating_text),
+            comments or None
+        ))
+
         db.commit()
         flash("Volunteer rating submitted successfully.")
+
     except mysql.connector.IntegrityError:
         db.rollback()
         flash("You have already rated the volunteer for this delivery.")
+
     except Exception as error:
         db.rollback()
         flash("Unable to submit volunteer rating: " + str(error))
+
     finally:
         cursor.close()
         db.close()
+
     return redirect(url_for("ngo_dashboard"))
 
 
+# ==================================================
 # NGO ADD REQUIREMENT
 # ==================================================
 
@@ -1110,7 +1177,6 @@ def add_requirement():
     cursor = db.cursor()
 
     try:
-
         cursor.execute("""
             INSERT INTO ngo_requirements
             (ngo_id, food_type, quantity_needed, location, description)
@@ -1124,11 +1190,9 @@ def add_requirement():
         ))
 
         db.commit()
-
         flash("Food requirement published successfully.")
 
     except Exception as error:
-
         db.rollback()
         flash("Unable to save requirement: " + str(error))
 
@@ -1151,7 +1215,6 @@ def request_donation(donation_id):
     cursor = db.cursor()
 
     try:
-
         cursor.execute("""
             SELECT id
             FROM donations
@@ -1164,10 +1227,8 @@ def request_donation(donation_id):
         donation = cursor.fetchone()
 
         if not donation:
-
             db.rollback()
             flash("This donation is no longer available.")
-
             return redirect(url_for("ngo_dashboard"))
 
         cursor.execute("""
@@ -1190,16 +1251,13 @@ def request_donation(donation_id):
             raise ValueError("Donation is no longer available.")
 
         db.commit()
-
         flash("Food request submitted successfully.")
 
     except mysql.connector.IntegrityError:
-
         db.rollback()
         flash("You have already requested this donation.")
 
     except Exception as error:
-
         db.rollback()
         flash("Unable to request donation: " + str(error))
 
@@ -1214,10 +1272,7 @@ def request_donation(donation_id):
 # NGO APPROVE OR REJECT REQUEST
 # ==================================================
 
-@app.route(
-    "/manage_request/<int:request_id>/<action>",
-    methods=["POST"]
-)
+@app.route("/manage_request/<int:request_id>/<action>", methods=["POST"])
 @login_required("ngo")
 def manage_request(request_id, action):
 
@@ -1229,7 +1284,6 @@ def manage_request(request_id, action):
     cursor = db.cursor(dictionary=True)
 
     try:
-
         cursor.execute("""
             SELECT
                 r.id,
@@ -1249,19 +1303,15 @@ def manage_request(request_id, action):
         record = cursor.fetchone()
 
         if not record or record["request_status"] != "Pending":
-
             db.rollback()
             flash("Request cannot be changed.")
-
             return redirect(url_for("ngo_dashboard"))
 
         if action == "approve":
 
             if record["donation_status"] != "Requested":
-
                 db.rollback()
                 flash("Donation is no longer available.")
-
                 return redirect(url_for("ngo_dashboard"))
 
             cursor.execute("""
@@ -1283,10 +1333,8 @@ def manage_request(request_id, action):
             volunteer = cursor.fetchone()
 
             if not volunteer:
-
                 db.rollback()
                 flash("No available volunteer. Request remains pending.")
-
                 return redirect(url_for("ngo_dashboard"))
 
             delivery_otp = str(secrets.randbelow(9000) + 1000)
@@ -1359,7 +1407,6 @@ def manage_request(request_id, action):
             active_count = cursor.fetchone()["active_count"]
 
             if active_count == 0:
-
                 cursor.execute("""
                     UPDATE donations
                     SET status = 'Available'
@@ -1368,11 +1415,9 @@ def manage_request(request_id, action):
                 """, (record["donation_id"],))
 
             db.commit()
-
             flash("Donation request rejected.")
 
     except Exception as error:
-
         db.rollback()
         flash("Unable to process request: " + str(error))
 
@@ -1383,17 +1428,27 @@ def manage_request(request_id, action):
     return redirect(url_for("ngo_dashboard"))
 
 
+# ==================================================
+# NGO SCHEDULE PICKUP
+# ==================================================
+
 @app.route("/schedule_pickup/<int:delivery_id>", methods=["POST"])
 @login_required("ngo")
 def schedule_pickup(delivery_id):
-    """NGO confirms or changes the pickup date and time for its delivery."""
-    pickup_text = request.form.get("scheduled_pickup_at", "").strip()
+
+    pickup_text = request.form.get(
+        "scheduled_pickup_at", ""
+    ).strip()
+
     if not pickup_text:
         flash("Please select a pickup date and time.")
         return redirect(url_for("ngo_dashboard"))
 
     try:
-        scheduled_pickup = datetime.strptime(pickup_text, "%Y-%m-%dT%H:%M")
+        scheduled_pickup = datetime.strptime(
+            pickup_text, "%Y-%m-%dT%H:%M"
+        )
+
     except ValueError:
         flash("Please enter a valid pickup date and time.")
         return redirect(url_for("ngo_dashboard"))
@@ -1404,8 +1459,10 @@ def schedule_pickup(delivery_id):
 
     db = get_db_connection()
     cursor = db.cursor(dictionary=True)
+
     try:
         ensure_pickup_scheduling_columns(cursor)
+
         cursor.execute("""
             SELECT de.id, de.status, d.expiry_time
             FROM deliveries de
@@ -1415,13 +1472,27 @@ def schedule_pickup(delivery_id):
               AND r.request_status = 'Approved'
             LIMIT 1
         """, (delivery_id, session["user_id"]))
+
         delivery = cursor.fetchone()
+
         if not delivery:
             flash("Delivery not found for your NGO account.")
+
         elif delivery["status"] not in ("Assigned", "Picked Up"):
-            flash("Pickup schedule can only be changed before delivery is completed.")
-        elif delivery["expiry_time"] and scheduled_pickup > delivery["expiry_time"]:
-            flash("Pickup must be scheduled before the food collection/expiry deadline.")
+            flash(
+                "Pickup schedule can only be changed "
+                "before delivery is completed."
+            )
+
+        elif (
+            delivery["expiry_time"]
+            and scheduled_pickup > delivery["expiry_time"]
+        ):
+            flash(
+                "Pickup must be scheduled before the food "
+                "collection/expiry deadline."
+            )
+
         else:
             cursor.execute("""
                 UPDATE deliveries
@@ -1429,14 +1500,23 @@ def schedule_pickup(delivery_id):
                     pickup_schedule_status = 'Confirmed'
                 WHERE id = %s
             """, (scheduled_pickup, delivery_id))
+
             db.commit()
-            flash("Pickup schedule confirmed successfully." if delivery["status"] == "Assigned" else "Pickup schedule updated successfully.")
+
+            flash(
+                "Pickup schedule confirmed successfully."
+                if delivery["status"] == "Assigned"
+                else "Pickup schedule updated successfully."
+            )
+
     except Exception as error:
         db.rollback()
         flash("Unable to update pickup schedule: " + str(error))
+
     finally:
         cursor.close()
         db.close()
+
     return redirect(url_for("ngo_dashboard"))
 
 
@@ -1452,7 +1532,6 @@ def toggle_availability():
     cursor = db.cursor(dictionary=True)
 
     try:
-
         cursor.execute("""
             SELECT is_available
             FROM users
@@ -1463,7 +1542,6 @@ def toggle_availability():
         user = cursor.fetchone()
 
         if not user:
-
             flash("Volunteer account not found.")
             return redirect(url_for("volunteer_dashboard"))
 
@@ -1486,7 +1564,6 @@ def toggle_availability():
             flash("You are now Unavailable for new deliveries.")
 
     except Exception as error:
-
         db.rollback()
         flash("Unable to update availability: " + str(error))
 
@@ -1498,7 +1575,68 @@ def toggle_availability():
 
 
 # ==================================================
-# VOLUNTEER DASHBOARD
+# VOLUNTEER DELIVERY DATA HELPER
+# ==================================================
+
+def get_volunteer_deliveries(cursor, volunteer_id):
+
+    cursor.execute("""
+        SELECT
+            de.id AS delivery_id,
+            de.donation_id,
+            de.status AS delivery_status,
+            de.pickup_verified,
+            de.delivery_verified,
+            de.delivered_at,
+            de.scheduled_pickup_at,
+            de.pickup_schedule_status,
+            d.preferred_pickup_at,
+
+            d.food_name,
+            d.food_type,
+            d.quantity,
+            d.location,
+            d.description,
+            d.expiry_time,
+            d.status AS donation_status,
+            d.food_image,
+
+            donor.name AS donor_name,
+            donor.phone AS donor_phone,
+            donor.email AS donor_email,
+            donor.address AS donor_address,
+
+            ngo.name AS ngo_name,
+            ngo.phone AS ngo_phone,
+            ngo.email AS ngo_email,
+            ngo.address AS ngo_address
+
+        FROM deliveries de
+
+        JOIN donations d
+            ON de.donation_id = d.id
+
+        JOIN users donor
+            ON d.donor_id = donor.id
+
+        JOIN donation_requests r
+            ON r.donation_id = d.id
+            AND r.request_status = 'Approved'
+            AND (de.ngo_id IS NULL OR r.ngo_id = de.ngo_id)
+
+        JOIN users ngo
+            ON r.ngo_id = ngo.id
+
+        WHERE de.volunteer_id = %s
+
+        ORDER BY de.id DESC
+    """, (volunteer_id,))
+
+    return cursor.fetchall()
+
+
+# ==================================================
+# VOLUNTEER MY DASHBOARD
 # ==================================================
 
 @app.route("/volunteer_dashboard")
@@ -1509,8 +1647,8 @@ def volunteer_dashboard():
     cursor = db.cursor(dictionary=True)
 
     try:
-
         ensure_pickup_scheduling_columns(cursor)
+
         volunteer_id = session["user_id"]
 
         cursor.execute("""
@@ -1519,60 +1657,14 @@ def volunteer_dashboard():
             WHERE id = %s
         """, (volunteer_id,))
 
-        volunteer_info = cursor.fetchone()
+        volunteer_info = cursor.fetchone() or {
+            "is_available": 0,
+            "reward_points": 0
+        }
 
-        cursor.execute("""
-            SELECT
-                de.id AS delivery_id,
-                de.donation_id,
-                de.status AS delivery_status,
-                de.pickup_verified,
-                de.delivery_verified,
-                de.delivered_at,
-                de.scheduled_pickup_at,
-                de.pickup_schedule_status,
-                d.preferred_pickup_at,
-
-                d.food_name,
-                d.food_type,
-                d.quantity,
-                d.location,
-                d.description,
-                d.expiry_time,
-                d.status AS donation_status,
-                d.food_image,
-
-                donor.name AS donor_name,
-                donor.phone AS donor_phone,
-                donor.email AS donor_email,
-                donor.address AS donor_address,
-
-                ngo.name AS ngo_name,
-                ngo.phone AS ngo_phone,
-                ngo.email AS ngo_email,
-                ngo.address AS ngo_address
-
-            FROM deliveries de
-
-            JOIN donations d
-                ON de.donation_id = d.id
-
-            JOIN users donor
-                ON d.donor_id = donor.id
-
-            JOIN donation_requests r
-                ON r.donation_id = d.id
-                AND r.request_status = 'Approved'
-                AND (de.ngo_id IS NULL OR r.ngo_id = de.ngo_id)
-
-            JOIN users ngo
-                ON r.ngo_id = ngo.id
-
-            WHERE de.volunteer_id = %s
-            ORDER BY de.id DESC
-        """, (volunteer_id,))
-
-        deliveries = cursor.fetchall()
+        deliveries = get_volunteer_deliveries(
+            cursor, volunteer_id
+        )
 
         assigned_count = len(deliveries)
 
@@ -1581,21 +1673,19 @@ def volunteer_dashboard():
             if item["delivery_verified"] == 1
         )
 
-        active_count = sum(
-            1 for item in deliveries
-            if item["delivery_status"] in ["Assigned", "Picked Up"]
-        )
+        active_deliveries = [
+            item for item in deliveries
+            if item["delivery_status"] in ("Assigned", "Picked Up")
+        ]
+
+        active_count = len(active_deliveries)
 
         completed_deliveries = [
             item for item in deliveries
             if item["delivery_verified"] == 1
         ]
 
-        active_deliveries = [
-            item for item in deliveries
-            if item["delivery_status"] in ["Assigned", "Picked Up"]
-        ]
-
+        # Urgent active deliveries
         cursor.execute("""
             SELECT
                 de.id AS delivery_id,
@@ -1620,6 +1710,7 @@ def volunteer_dashboard():
                 get_food_urgency(urgent_delivery.get("expiry_time"))
             )
 
+        # Monthly delivery impact
         cursor.execute("""
             SELECT
                 DATE_FORMAT(delivered_at, '%b %Y') AS month,
@@ -1637,6 +1728,7 @@ def volunteer_dashboard():
 
         monthly_impact = cursor.fetchall()
 
+        # Volunteer leaderboard
         cursor.execute("""
             SELECT id, name, reward_points
             FROM users
@@ -1647,12 +1739,13 @@ def volunteer_dashboard():
 
         leaderboard = cursor.fetchall()
 
+        # Current volunteer rank
         cursor.execute("""
             SELECT COUNT(*) + 1 AS volunteer_rank
             FROM users
             WHERE role = 'volunteer'
             AND reward_points > %s
-        """, (volunteer_info["reward_points"],))
+        """, (volunteer_info["reward_points"] or 0,))
 
         volunteer_rank = cursor.fetchone()["volunteer_rank"]
 
@@ -1677,6 +1770,60 @@ def volunteer_dashboard():
 
 
 # ==================================================
+# VOLUNTEER MY DELIVERY PAGE
+# ==================================================
+
+@app.route("/volunteer_deliveries")
+@login_required("volunteer")
+def volunteer_deliveries():
+
+    db = get_db_connection()
+    cursor = db.cursor(dictionary=True)
+
+    try:
+        ensure_pickup_scheduling_columns(cursor)
+
+        volunteer_id = session["user_id"]
+
+        all_deliveries = get_volunteer_deliveries(
+            cursor, volunteer_id
+        )
+
+        active_deliveries = [
+            item for item in all_deliveries
+            if item["delivery_status"] in ("Assigned", "Picked Up")
+        ]
+
+        completed_deliveries = [
+            item for item in all_deliveries
+            if item["delivery_verified"] == 1
+        ]
+
+        cursor.execute("""
+            SELECT is_available, reward_points
+            FROM users
+            WHERE id = %s
+        """, (volunteer_id,))
+
+        volunteer_info = cursor.fetchone() or {
+            "is_available": 0,
+            "reward_points": 0
+        }
+
+        return render_template(
+            "volunteer_deliveries.html",
+            deliveries=active_deliveries,
+            active_deliveries=active_deliveries,
+            completed_deliveries=completed_deliveries,
+            volunteer_info=volunteer_info
+        )
+
+    finally:
+        cursor.close()
+        db.close()
+
+
+# ==================================================
 # VOLUNTEER CONFIRMS FOOD PICKUP
 # ==================================================
 
@@ -1688,7 +1835,6 @@ def mark_picked_up(delivery_id):
     cursor = db.cursor(dictionary=True)
 
     try:
-
         cursor.execute("""
             SELECT id, status, pickup_verified
             FROM deliveries
@@ -1703,18 +1849,14 @@ def mark_picked_up(delivery_id):
         delivery = cursor.fetchone()
 
         if not delivery:
-
             db.rollback()
             flash("Delivery not found.")
-
-            return redirect(url_for("volunteer_dashboard"))
+            return redirect(url_for("volunteer_deliveries"))
 
         if delivery["status"] != "Assigned":
-
             db.rollback()
             flash("This delivery cannot be marked as picked up.")
-
-            return redirect(url_for("volunteer_dashboard"))
+            return redirect(url_for("volunteer_deliveries"))
 
         cursor.execute("""
             UPDATE deliveries
@@ -1736,7 +1878,6 @@ def mark_picked_up(delivery_id):
         flash("Food pickup confirmed successfully. No OTP was required.")
 
     except Exception as error:
-
         db.rollback()
         flash("Unable to update pickup: " + str(error))
 
@@ -1744,7 +1885,7 @@ def mark_picked_up(delivery_id):
         cursor.close()
         db.close()
 
-    return redirect(url_for("volunteer_dashboard"))
+    return redirect(url_for("volunteer_deliveries"))
 
 
 # ==================================================
@@ -1759,13 +1900,12 @@ def verify_otp(delivery_id):
 
     if not entered_otp.isdigit() or len(entered_otp) != 4:
         flash("Enter a valid 4-digit OTP.")
-        return redirect(url_for("volunteer_dashboard"))
+        return redirect(url_for("volunteer_deliveries"))
 
     db = get_db_connection()
     cursor = db.cursor(dictionary=True)
 
     try:
-
         cursor.execute("""
             SELECT
                 de.id,
@@ -1794,41 +1934,33 @@ def verify_otp(delivery_id):
         delivery = cursor.fetchone()
 
         if not delivery:
-
             db.rollback()
             flash("Delivery not found.")
-
-            return redirect(url_for("volunteer_dashboard"))
+            return redirect(url_for("volunteer_deliveries"))
 
         if delivery["delivery_verified"]:
-
             db.rollback()
             flash("Delivery is already verified.")
-
-            return redirect(url_for("volunteer_dashboard"))
+            return redirect(url_for("volunteer_deliveries"))
 
         if (
             not delivery["pickup_verified"]
             or delivery["status"] != "Picked Up"
         ):
-
             db.rollback()
             flash(
                 "Confirm food pickup before verifying final delivery."
             )
-
-            return redirect(url_for("volunteer_dashboard"))
+            return redirect(url_for("volunteer_deliveries"))
 
         saved_otp = str(delivery["delivery_otp"] or "")
 
         if not secrets.compare_digest(entered_otp, saved_otp):
-
             db.rollback()
             flash(
                 "Incorrect delivery OTP. Please ask the NGO to confirm it."
             )
-
-            return redirect(url_for("volunteer_dashboard"))
+            return redirect(url_for("volunteer_deliveries"))
 
         cursor.execute("""
             SELECT
@@ -1881,9 +2013,11 @@ def verify_otp(delivery_id):
         ))
 
         if cursor.rowcount != 1:
-            raise ValueError("Volunteer reward points could not be updated.")
+            raise ValueError(
+                "Volunteer reward points could not be updated."
+            )
 
-        # Reward the donor once the donation is successfully delivered.
+        # Reward the donor after successful delivery.
         cursor.execute("""
             UPDATE users
             SET reward_points = COALESCE(reward_points, 0) + 10
@@ -1903,7 +2037,6 @@ def verify_otp(delivery_id):
             )
 
     except Exception as error:
-
         db.rollback()
         flash("Verification failed: " + str(error))
 
@@ -1911,7 +2044,7 @@ def verify_otp(delivery_id):
         cursor.close()
         db.close()
 
-    return redirect(url_for("volunteer_dashboard"))
+    return redirect(url_for("volunteer_deliveries"))
 
 
 # ==================================================
@@ -1926,7 +2059,6 @@ def admin_dashboard():
     cursor = db.cursor(dictionary=True)
 
     try:
-
         cursor.execute("""
             SELECT
                 COUNT(*) AS total_users,
