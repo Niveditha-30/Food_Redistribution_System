@@ -350,6 +350,7 @@
                         <form method="POST"
                               action="{{ url_for('mark_picked_up', delivery_id=delivery.delivery_id) }}"
                               onsubmit="return confirm('Have you collected the food from the donor?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                             <button type="submit" class="action-button">
                                 <i class="fa-solid fa-box"></i>
@@ -367,6 +368,7 @@
                         <form method="POST"
                               action="{{ url_for('verify_otp', delivery_id=delivery.delivery_id) }}"
                               onsubmit="return confirm('Verify the NGO delivery OTP?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                             <input
                                 type="text"

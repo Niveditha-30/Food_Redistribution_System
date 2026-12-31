@@ -266,6 +266,7 @@
             </div>
 
             <form method="POST" action="{{ url_for('toggle_availability') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 {% if volunteer_info.is_available %}
                     <button type="submit" class="vol-btn vol-btn-secondary">
                         Go Unavailable

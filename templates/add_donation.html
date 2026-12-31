@@ -68,6 +68,7 @@
     <p>Share surplus food with people who need it.</p>
 
     <form method="POST" enctype="multipart/form-data" id="donationForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <label>Food Name *</label>
         <input type="text" name="food_name"

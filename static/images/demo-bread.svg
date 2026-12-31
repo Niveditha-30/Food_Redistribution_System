@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420">
+  <rect width="640" height="420" rx="28" fill="#f4f0e2"/>
+  <ellipse cx="320" cy="225" rx="174" ry="116" fill="#fffdf7" stroke="#d7ddc9" stroke-width="12"/>
+  <g fill="#d99a4e" stroke="#bc7837" stroke-width="5">
+    <ellipse cx="265" cy="205" rx="83" ry="48" transform="rotate(-18 265 205)"/>
+    <ellipse cx="369" cy="242" rx="82" ry="47" transform="rotate(18 369 242)"/>
+  </g>
+  <g fill="none" stroke="#f5d18e" stroke-width="7" stroke-linecap="round">
+    <path d="M220 199l28 12m6-31l28 12m-13 34l27 10"/>
+    <path d="M335 231l28 12m10-30l28 12m-12 34l27 10"/>
+  </g>
+  <circle cx="432" cy="172" r="35" fill="#78a66d"/>
+  <circle cx="432" cy="172" r="24" fill="#f1c96e"/>
+  <path d="M175 350h290" stroke="#d4d7c6" stroke-width="8" stroke-linecap="round"/>
+  <text x="320" y="389" text-anchor="middle" fill="#665038" font-family="Arial,sans-serif" font-size="24" font-weight="700">Bread and meal packs</text>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420">
+  <rect width="640" height="420" rx="28" fill="#fff0e8"/>
+  <ellipse cx="320" cy="220" rx="166" ry="112" fill="#fffdf9" stroke="#e5cfc4" stroke-width="12"/>
+  <path d="M202 202c0-53 53-88 118-88s118 35 118 88v27c0 52-53 85-118 85s-118-33-118-85z" fill="#b96c45"/>
+  <ellipse cx="320" cy="202" rx="118" ry="63" fill="#dd9a58"/>
+  <g fill="#6e9a58">
+    <circle cx="275" cy="184" r="10"/><circle cx="350" cy="218" r="9"/>
+    <circle cx="317" cy="165" r="8"/><circle cx="370" cy="183" r="7"/>
+  </g>
+  <g fill="#f3d378">
+    <circle cx="304" cy="220" r="11"/><circle cx="348" cy="176" r="10"/>
+    <circle cx="267" cy="220" r="8"/>
+  </g>
+  <path d="M175 350h290" stroke="#e1cfc3" stroke-width="8" stroke-linecap="round"/>
+  <text x="320" y="389" text-anchor="middle" fill="#704534" font-family="Arial,sans-serif" font-size="24" font-weight="700">Fresh curry meal</text>
+</svg>

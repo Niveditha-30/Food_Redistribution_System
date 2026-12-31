@@ -184,6 +184,7 @@
 
             <form method="POST"
                   action="{{ url_for('request_donation', donation_id=d.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="action-button"
                         onclick="return confirm('Submit a request for this donation?')">
                     Request Food
@@ -227,6 +228,7 @@
 
     <form method="POST" action="{{ url_for('add_requirement') }}"
           class="requirement-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <div class="form-field">
             <label>Required Food Type</label>
@@ -320,7 +322,7 @@
                     <th>Location</th>
                     <th>Preferred Pickup</th>
                     <th>Request Status</th>
-                    <th>Action</th>
+                    <th>Approval</th>
                 </tr>
             </thead>
 
@@ -342,25 +344,7 @@
 
                     <td>
                         {% if r.request_status == 'Pending' %}
-
-                        <div class="table-actions">
-
-                            <form method="POST"
-                                  action="{{ url_for('manage_request', request_id=r.request_id, action='approve') }}">
-                                <button class="small-approve" type="submit">
-                                    Approve
-                                </button>
-                            </form>
-
-                            <form method="POST"
-                                  action="{{ url_for('manage_request', request_id=r.request_id, action='reject') }}">
-                                <button class="small-reject" type="submit">
-                                    Reject
-                                </button>
-                            </form>
-
-                        </div>
-
+                            <span class="stat-label">Awaiting donor/admin approval</span>
                         {% else %}
                             <span class="stat-label">Processed</span>
                         {% endif %}
@@ -444,6 +428,7 @@
                             <strong>{{ d.scheduled_pickup_at }}</strong>
                             <p class="stat-label">Schedule confirmed</p>
                             <form method="POST" action="{{ url_for('schedule_pickup', delivery_id=d.delivery_id) }}" style="margin-top:8px;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <label style="font-size:12px;">Reschedule pickup</label>
                                 <input type="datetime-local" name="scheduled_pickup_at" required style="width:100%;padding:7px;border:1px solid #dce5de;border-radius:7px;">
                                 <button type="submit" class="small-approve" style="margin-top:6px;">Update Schedule</button>
@@ -451,6 +436,7 @@
                         {% else %}
                             <p class="stat-label">Donor preference: {{ d.preferred_pickup_at or 'Not specified' }}</p>
                             <form method="POST" action="{{ url_for('schedule_pickup', delivery_id=d.delivery_id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <label style="font-size:12px;">Confirm pickup date &amp; time</label>
                                 <input type="datetime-local" name="scheduled_pickup_at" required style="width:100%;padding:7px;border:1px solid #dce5de;border-radius:7px;">
                                 <button type="submit" class="small-approve" style="margin-top:6px;">Confirm Pickup</button>
@@ -485,6 +471,7 @@
                                 <form method="POST"
                                       action="{{ url_for('submit_food_quality_feedback', delivery_id=d.delivery_id) }}"
                                       style="min-width: 260px;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <strong style="display:block; margin-bottom:8px; color:#234b35;">
                                         Submit Food Quality Feedback
                                     </strong>
@@ -533,6 +520,7 @@
                                 {% if d.volunteer_rating_comments %}<small>{{ d.volunteer_rating_comments }}</small>{% endif %}
                             {% else %}
                                 <form method="POST" action="{{ url_for('submit_volunteer_rating', delivery_id=d.delivery_id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <strong style="display:block; margin-bottom:7px;">Rate {{ d.volunteer_name }}</strong>
                                     <select name="rating" required style="width:100%; padding:7px; border:1px solid #dce5de; border-radius:7px;">
                                         <option value="">Select rating</option>

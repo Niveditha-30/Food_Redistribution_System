@@ -23,6 +23,61 @@
     </div>
 </div>
 
+<div class="content-panel">
+    <div class="panel-heading">
+        <div>
+            <h2>NGO Requests Awaiting Your Decision</h2>
+            <p>Approve requests to assign a volunteer, or reject them.</p>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="dashboard-table">
+            <thead>
+                <tr>
+                    <th>Food</th>
+                    <th>NGO</th>
+                    <th>Quantity</th>
+                    <th>Location</th>
+                    <th>Requested</th>
+                    <th>Decision</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in pending_requests %}
+                <tr>
+                    <td><strong>{{ r.food_name }}</strong></td>
+                    <td>{{ r.ngo_name }}</td>
+                    <td>{{ r.quantity }}</td>
+                    <td>{{ r.location }}</td>
+                    <td>{{ r.requested_at }}</td>
+                    <td>
+                        <div class="table-actions">
+                            <form method="POST"
+                                  action="{{ url_for('manage_request', request_id=r.request_id, action='approve') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="small-approve" type="submit">Approve</button>
+                            </form>
+                            <form method="POST"
+                                  action="{{ url_for('manage_request', request_id=r.request_id, action='reject') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="small-reject" type="submit">Reject</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">No pending NGO requests.</div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-top"><span class="stat-label">Donor Reward Points</span><span class="stat-icon icon-purple"><i class="fa-solid fa-award"></i></span></div>

@@ -4,3 +4,4 @@ gunicorn
 qrcode[pil]
 reportlab
 mysql-connector-python
+Flask-WTF

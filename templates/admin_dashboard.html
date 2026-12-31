@@ -261,6 +261,54 @@
         </div>
     </div>
 
+    <div class="admin-section">
+        <h2>Pending NGO Requests</h2>
+
+        <div class="admin-table-wrapper">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Food</th>
+                        <th>Donor</th>
+                        <th>NGO</th>
+                        <th>Quantity</th>
+                        <th>Location</th>
+                        <th>Requested</th>
+                        <th>Decision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in pending_requests %}
+                    <tr>
+                        <td>{{ r.food_name }}</td>
+                        <td>{{ r.donor_name }}</td>
+                        <td>{{ r.ngo_name }}</td>
+                        <td>{{ r.quantity }}</td>
+                        <td>{{ r.location }}</td>
+                        <td>{{ r.requested_at }}</td>
+                        <td>
+                            <form method="POST"
+                                  action="{{ url_for('manage_request', request_id=r.request_id, action='approve') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="small-approve">Approve</button>
+                            </form>
+                            <form method="POST"
+                                  action="{{ url_for('manage_request', request_id=r.request_id, action='reject') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="small-reject">Reject</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="admin-empty">No pending NGO requests.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <!-- DELIVERY OVERVIEW -->
 
     <div class="admin-section">

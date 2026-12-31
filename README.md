@@ -6,6 +6,7 @@ A Flask and MySQL web application that connects food donors, NGOs/community kitc
 
 - Role-based accounts for donors, NGOs, volunteers, and administrators
 - Food donation posting and NGO donation requests
+- Donor/admin request approvals, CSRF-protected forms, and rate-limited delivery OTP verification
 - Smart donation matching and urgency indicators
 - Cooked food and raw-ingredient donation categories with storage/shelf-life details
 - Pickup scheduling: donor preferred pickup time, NGO confirmation/rescheduling, and volunteer schedule visibility

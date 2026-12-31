@@ -371,6 +371,7 @@
 
 
             <form method="POST" id="profileForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                 <div class="profile-fields">
 

@@ -3,7 +3,7 @@ import re
 import secrets
 import csv
 import io
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 
 import mysql.connector
@@ -11,6 +11,7 @@ from flask import (
     Flask, render_template, request, redirect,
     url_for, session, flash, Response
 )
+from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
@@ -19,6 +20,7 @@ from config import Config
 
 app = Flask(__name__)
 app.config.from_object(Config)
+csrf = CSRFProtect(app)
 
 
 # ==================================================
@@ -142,6 +144,24 @@ def ensure_pickup_scheduling_columns(cursor):
         if not cursor.fetchone():
             cursor.execute(
                 f"ALTER TABLE {table_name} ADD COLUMN {column_name} {definition}"
+            )
+
+
+def ensure_delivery_otp_columns(cursor):
+    additions = [
+        ("otp_failed_attempts", "INT NOT NULL DEFAULT 0"),
+        ("otp_locked_until", "DATETIME NULL")
+    ]
+
+    for column_name, definition in additions:
+        cursor.execute(
+            "SHOW COLUMNS FROM deliveries LIKE %s",
+            (column_name,)
+        )
+
+        if not cursor.fetchone():
+            cursor.execute(
+                f"ALTER TABLE deliveries ADD COLUMN {column_name} {definition}"
             )
 
 
@@ -516,6 +536,24 @@ def donor_dashboard():
         donations = cursor.fetchall()
 
         cursor.execute("""
+            SELECT
+                r.id AS request_id,
+                r.requested_at,
+                d.food_name,
+                d.quantity,
+                d.location,
+                ngo.name AS ngo_name
+            FROM donation_requests r
+            JOIN donations d ON d.id = r.donation_id
+            JOIN users ngo ON ngo.id = r.ngo_id
+            WHERE d.donor_id = %s
+              AND r.request_status = 'Pending'
+            ORDER BY r.id DESC
+        """, (session["user_id"],))
+
+        pending_requests = cursor.fetchall()
+
+        cursor.execute("""
             SELECT reward_points
             FROM users
             WHERE id = %s
@@ -533,6 +571,7 @@ def donor_dashboard():
         return render_template(
             "donor_dashboard.html",
             donations=donations,
+            pending_requests=pending_requests,
             donor_points=donor_points,
             donor_badge=donor_badge
         )
@@ -1269,16 +1308,24 @@ def request_donation(donation_id):
 
 
 # ==================================================
-# NGO APPROVE OR REJECT REQUEST
+# DONOR OR ADMIN APPROVES OR REJECTS REQUEST
 # ==================================================
 
 @app.route("/manage_request/<int:request_id>/<action>", methods=["POST"])
-@login_required("ngo")
+@login_required()
 def manage_request(request_id, action):
+    role = session.get("role")
+    dashboard = (
+        "admin_dashboard" if role == "admin" else "donor_dashboard"
+    )
 
     if action not in ["approve", "reject"]:
         flash("Invalid request action.")
-        return redirect(url_for("ngo_dashboard"))
+        return redirect(url_for("dashboard"))
+
+    if role not in ("donor", "admin"):
+        flash("Only the donor or an administrator can decide requests.")
+        return redirect(url_for("dashboard"))
 
     db = get_db_connection()
     cursor = db.cursor(dictionary=True)
@@ -1289,30 +1336,33 @@ def manage_request(request_id, action):
                 r.id,
                 r.donation_id,
                 r.request_status,
-                d.status AS donation_status
+                r.ngo_id,
+                d.status AS donation_status,
+                d.donor_id
             FROM donation_requests r
             JOIN donations d ON r.donation_id = d.id
             WHERE r.id = %s
-            AND r.ngo_id = %s
             FOR UPDATE
-        """, (
-            request_id,
-            session["user_id"]
-        ))
+        """, (request_id,))
 
         record = cursor.fetchone()
 
         if not record or record["request_status"] != "Pending":
             db.rollback()
             flash("Request cannot be changed.")
-            return redirect(url_for("ngo_dashboard"))
+            return redirect(url_for(dashboard))
+
+        if role == "donor" and record["donor_id"] != session["user_id"]:
+            db.rollback()
+            flash("You cannot decide another donor's request.")
+            return redirect(url_for("donor_dashboard"))
 
         if action == "approve":
 
             if record["donation_status"] != "Requested":
                 db.rollback()
                 flash("Donation is no longer available.")
-                return redirect(url_for("ngo_dashboard"))
+                return redirect(url_for(dashboard))
 
             cursor.execute("""
                 SELECT u.id
@@ -1335,7 +1385,7 @@ def manage_request(request_id, action):
             if not volunteer:
                 db.rollback()
                 flash("No available volunteer. Request remains pending.")
-                return redirect(url_for("ngo_dashboard"))
+                return redirect(url_for(dashboard))
 
             delivery_otp = str(secrets.randbelow(9000) + 1000)
 
@@ -1343,12 +1393,8 @@ def manage_request(request_id, action):
                 UPDATE donation_requests
                 SET request_status = 'Approved'
                 WHERE id = %s
-                AND ngo_id = %s
                 AND request_status = 'Pending'
-            """, (
-                request_id,
-                session["user_id"]
-            ))
+            """, (request_id,))
 
             cursor.execute("""
                 UPDATE donations
@@ -1375,7 +1421,7 @@ def manage_request(request_id, action):
             """, (
                 record["donation_id"],
                 volunteer["id"],
-                session["user_id"],
+                record["ngo_id"],
                 delivery_otp
             ))
 
@@ -1391,11 +1437,8 @@ def manage_request(request_id, action):
                 UPDATE donation_requests
                 SET request_status = 'Rejected'
                 WHERE id = %s
-                AND ngo_id = %s
-            """, (
-                request_id,
-                session["user_id"]
-            ))
+                AND request_status = 'Pending'
+            """, (request_id,))
 
             cursor.execute("""
                 SELECT COUNT(*) AS active_count
@@ -1425,7 +1468,7 @@ def manage_request(request_id, action):
         cursor.close()
         db.close()
 
-    return redirect(url_for("ngo_dashboard"))
+    return redirect(url_for(dashboard))
 
 
 # ==================================================
@@ -1906,6 +1949,8 @@ def verify_otp(delivery_id):
     cursor = db.cursor(dictionary=True)
 
     try:
+        ensure_delivery_otp_columns(cursor)
+
         cursor.execute("""
             SELECT
                 de.id,
@@ -1914,6 +1959,8 @@ def verify_otp(delivery_id):
                 de.pickup_verified,
                 de.delivery_verified,
                 de.status,
+                de.otp_failed_attempts,
+                de.otp_locked_until,
                 d.expiry_time,
                 d.donor_id
 
@@ -1953,13 +2000,52 @@ def verify_otp(delivery_id):
             )
             return redirect(url_for("volunteer_deliveries"))
 
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        locked_until = delivery["otp_locked_until"]
+
+        if locked_until and locked_until > now:
+            db.rollback()
+            flash("OTP verification is locked. Please try again later.")
+            return redirect(url_for("volunteer_deliveries"))
+
+        if locked_until:
+            cursor.execute("""
+                UPDATE deliveries
+                SET otp_failed_attempts = 0,
+                    otp_locked_until = NULL
+                WHERE id = %s
+            """, (delivery_id,))
+
         saved_otp = str(delivery["delivery_otp"] or "")
 
         if not secrets.compare_digest(entered_otp, saved_otp):
-            db.rollback()
-            flash(
-                "Incorrect delivery OTP. Please ask the NGO to confirm it."
+            failed_attempts = (
+                1 if locked_until
+                else (delivery["otp_failed_attempts"] or 0) + 1
             )
+            locked_until = (
+                now + timedelta(minutes=15)
+                if failed_attempts >= 5 else None
+            )
+
+            cursor.execute("""
+                UPDATE deliveries
+                SET otp_failed_attempts = %s,
+                    otp_locked_until = %s
+                WHERE id = %s
+            """, (failed_attempts, locked_until, delivery_id))
+            db.commit()
+
+            if locked_until:
+                flash(
+                    "Too many incorrect OTP attempts. "
+                    "Verification is locked for 15 minutes."
+                )
+            else:
+                flash(
+                    "Incorrect delivery OTP. "
+                    f"{5 - failed_attempts} attempts remaining."
+                )
             return redirect(url_for("volunteer_deliveries"))
 
         cursor.execute("""
@@ -1983,6 +2069,8 @@ def verify_otp(delivery_id):
             UPDATE deliveries
             SET delivery_verified = 1,
                 status = 'Delivered',
+                otp_failed_attempts = 0,
+                otp_locked_until = NULL,
                 delivered_at = NOW()
             WHERE id = %s
             AND volunteer_id = %s
@@ -2168,6 +2256,25 @@ def admin_dashboard():
 
         quality_feedback = cursor.fetchall()
 
+        cursor.execute("""
+            SELECT
+                r.id AS request_id,
+                r.requested_at,
+                d.food_name,
+                d.quantity,
+                d.location,
+                donor.name AS donor_name,
+                ngo.name AS ngo_name
+            FROM donation_requests r
+            JOIN donations d ON d.id = r.donation_id
+            JOIN users donor ON donor.id = d.donor_id
+            JOIN users ngo ON ngo.id = r.ngo_id
+            WHERE r.request_status = 'Pending'
+            ORDER BY r.id DESC
+        """)
+
+        pending_requests = cursor.fetchall()
+
         return render_template(
             "admin_dashboard.html",
             user_stats=user_stats,
@@ -2176,7 +2283,8 @@ def admin_dashboard():
             recent_users=recent_users,
             recent_donations=recent_donations,
             recent_deliveries=recent_deliveries,
-            quality_feedback=quality_feedback
+            quality_feedback=quality_feedback,
+            pending_requests=pending_requests
         )
 
     finally:
@@ -2188,7 +2296,7 @@ def admin_dashboard():
 # LOGOUT
 # ==================================================
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
 
     session.clear()

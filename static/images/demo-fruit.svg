@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420">
+  <rect width="640" height="420" rx="28" fill="#eef5e5"/>
+  <ellipse cx="320" cy="242" rx="176" ry="105" fill="#fffdf8" stroke="#d2dfc8" stroke-width="12"/>
+  <path d="M205 234c-15-58 45-99 94-59 8 7 15 18 21 29 5-15 17-28 30-34 51-24 98 24 75 78-19 44-48 73-87 74-23 0-33-11-46-11-15 0-28 11-49 7-25-5-42-34-38-84z" fill="#e47558"/>
+  <path d="M319 177c-1-26 13-46 38-52" fill="none" stroke="#5b874f" stroke-width="10" stroke-linecap="round"/>
+  <path d="M326 159c15-27 39-35 62-27-7 22-29 37-54 35" fill="#7fac62"/>
+  <circle cx="251" cy="260" r="35" fill="#f0c65e"/>
+  <path d="M251 225c-1-17 8-28 22-31" fill="none" stroke="#628c53" stroke-width="7" stroke-linecap="round"/>
+  <path d="M175 350h290" stroke="#c7d8c8" stroke-width="8" stroke-linecap="round"/>
+  <text x="320" y="389" text-anchor="middle" fill="#385a42" font-family="Arial,sans-serif" font-size="24" font-weight="700">Fresh fruit packs</text>
+</svg>
